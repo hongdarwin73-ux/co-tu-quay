@@ -231,6 +231,11 @@
     color:#fff;font-size:150px;font-weight:900;text-shadow:0 10px 40px rgba(0,0,0,.6)
   }
   .countdown.on{display:grid}
+  .subtitle .sw{display:inline-block;will-change:opacity,transform}
+  .stage canvas.prev{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:none}
+  .stage.live canvas.prev{display:block}
+  .framepick{width:min(100%,400px);margin-top:14px}
+  .framepick .lab{display:block;font-weight:800;margin:0 0 8px;font-size:16px}
   .controls{width:min(100%,400px);margin-top:16px;display:flex;flex-direction:column;gap:12px}
   .controls .pair{display:flex;gap:12px}
   .controls .pair>*{flex:1}
@@ -390,6 +395,7 @@
   <div class="stage-wrap">
     <div class="stage" id="stage">
       <video class="cam" id="camVideo" playsinline muted autoplay></video>
+      <canvas class="prev" id="camPreview" width="360" height="640" aria-hidden="true"></canvas>
       <div class="empty">
         <div class="ring">
           <svg width="46" height="46" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="#F6D77B" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" stroke="#fff" stroke-width="1.8"/></svg>
@@ -401,6 +407,15 @@
       <div class="recdot" id="recDot"><i></i><span id="recTime">00:00</span></div>
       <div class="subtitle" id="subtitle"><span id="subtitleText"></span></div>
       <div class="countdown" id="countdown">3</div>
+    </div>
+
+    <div class="framepick">
+      <span class="lab">Khung hình</span>
+      <div class="seg frame-seg" role="group" aria-label="Khung hình">
+        <button type="button" data-frame="close">Cận mặt</button>
+        <button type="button" data-frame="half" class="on">Nửa người</button>
+        <button type="button" data-frame="wide">Rộng nhất</button>
+      </div>
     </div>
 
     <div class="controls">
@@ -532,6 +547,36 @@
     var idx=Math.min(chunksArr.length-1, Math.floor(within*chunksArr.length));
     return chunksArr[idx]||sentence;
   }
+  /* animation of one subtitle chunk: words appear one by one, then the chunk fades out */
+  function chunkAnim(sentence, within){
+    var ws=sentence.split(/\s+/).filter(Boolean), size=6, n=Math.max(1,Math.ceil(ws.length/size));
+    var idx=Math.min(n-1, Math.floor(within*n)), p=Math.min(1,Math.max(0,within*n-idx));
+    var words=ws.slice(idx*size, idx*size+size);
+    var REVEAL=0.6, FADE=0.18;
+    var out=p>1-FADE? (1-p)/FADE : 1;
+    return {key:idx+"|"+words.join(" "), words:words, alpha:function(i){
+      var a=Math.min(1,Math.max(0,(p/REVEAL)*words.length-i));
+      return a*out;
+    }};
+  }
+  var subKey="";
+  function renderDomSubtitle(sentence, within){
+    var an=chunkAnim(sentence, within);
+    if(an.key!==subKey){
+      subKey=an.key;
+      subtitleText.innerHTML="";
+      an.words.forEach(function(w,i){
+        var sp=document.createElement("span"); sp.className="sw"; sp.textContent=w;
+        subtitleText.appendChild(sp);
+        if(i<an.words.length-1) subtitleText.appendChild(document.createTextNode(" "));
+      });
+    }
+    subtitleText.querySelectorAll(".sw").forEach(function(sp,i){
+      var a=an.alpha(i);
+      sp.style.opacity=a.toFixed(3);
+      sp.style.transform="translateY("+((1-Math.min(1,a*1.5))*8).toFixed(1)+"px)";
+    });
+  }
   function highlightAt(t){
     var loc=locate(t), spans=view.querySelectorAll(".sent");
     spans.forEach(function(sp,i){
@@ -547,8 +592,7 @@
         if(Math.abs(view.scrollTop-target)>24) view.scrollTop=Math.max(0,target);
       }
     }
-    var txt=chunkOf(sentences[loc.index]||"", loc.within);
-    subtitleText.textContent=txt;
+    renderDomSubtitle(sentences[loc.index]||"", loc.within);
     subtitle.classList.toggle("on", !!stream && (playing||recording) && t<totalDur);
     if(recording && loc.index!==lastCue && t<totalDur){
       lastCue=loc.index;
@@ -581,10 +625,10 @@
   $("readRestart").addEventListener("click",function(){ startReading(true); });
 
   /* ---------- settings ---------- */
-  document.querySelectorAll(".seg button").forEach(function(b){
+  document.querySelectorAll(".seg:not(.frame-seg) button").forEach(function(b){
     b.addEventListener("click",function(){
       if(recording||counting) return;
-      document.querySelectorAll(".seg button").forEach(function(x){x.classList.remove("on");});
+      document.querySelectorAll(".seg:not(.frame-seg) button").forEach(function(x){x.classList.remove("on");});
       b.classList.add("on"); speed=b.dataset.speed;
       var ratio=totalDur? currentElapsed()/totalDur:0;
       computeDurations(); playOffset=ratio*totalDur; playStart=performance.now();
@@ -650,7 +694,7 @@
     }
     openBtn.disabled=true; openBtn.textContent="ĐANG MỞ CAMERA…";
     navigator.mediaDevices.getUserMedia({
-      video:{facingMode:"user", width:{ideal:720}, height:{ideal:1280}, aspectRatio:{ideal:9/16}},
+      video:{facingMode:"user", width:{ideal:1280}, height:{ideal:960}},
       audio:{echoCancellation:true, noiseSuppression:true}
     }).then(function(s){
       stream=s; cam.srcObject=s;
@@ -661,6 +705,7 @@
       openBtn.classList.add("hidden");
       recBtn.classList.remove("hidden");
       statusEl.innerHTML="<b>Camera đã mở.</b> Cô chỉnh điện thoại ngang tầm mắt, nhìn chữ vàng ở trên rồi bấm BẮT ĐẦU QUAY.";
+      applyHardwareZoom();
       startDrawLoop();
       stage.scrollIntoView({behavior:"smooth",block:"center"});
     }).catch(function(err){
@@ -692,14 +737,51 @@
     if(line) lines.push(line);
     return lines;
   }
+  /* framing: close = fill frame, half = zoom out, wide = whole camera picture */
+  var frameMode="half", FRAME_K={close:1, half:0.62, wide:0};
+  var prevCanvas=$("camPreview"), pctx=prevCanvas.getContext("2d");
+  var blurC=document.createElement("canvas"); blurC.width=27; blurC.height=48;
+  var bctx=blurC.getContext("2d");
+  function drawCam(c,W,H,mirror){
+    c.save();
+    c.fillStyle="#04382C"; c.fillRect(0,0,W,H);
+    if(cam.readyState>=2 && cam.videoWidth){
+      var vw=cam.videoWidth, vh=cam.videoHeight;
+      var cover=Math.max(W/vw,H/vh), contain=Math.min(W/vw,H/vh);
+      var scale=Math.max(contain, cover*FRAME_K[frameMode]);
+      if(mirror){ c.translate(W,0); c.scale(-1,1); }
+      if(scale<cover-1e-6){
+        /* soft blurred copy behind, so the empty edges are not plain */
+        var bs=Math.max(blurC.width/vw,blurC.height/vh);
+        bctx.drawImage(cam,(blurC.width-vw*bs)/2,(blurC.height-vh*bs)/2,vw*bs,vh*bs);
+        c.imageSmoothingEnabled=true; c.drawImage(blurC,0,0,W,H);
+        c.fillStyle="rgba(4,40,31,.35)"; c.fillRect(0,0,W,H);
+      }
+      var dw=vw*scale, dh=vh*scale;
+      c.drawImage(cam,(W-dw)/2,(H-dh)/2,dw,dh);
+    }
+    c.restore();
+  }
+  function applyHardwareZoom(){
+    try{
+      var tr=stream&&stream.getVideoTracks()[0];
+      var cap=tr&&tr.getCapabilities&&tr.getCapabilities();
+      if(cap&&cap.zoom){
+        var z=frameMode==="close"? Math.min(cap.zoom.max, Math.max(cap.zoom.min,1)) : cap.zoom.min;
+        tr.applyConstraints({advanced:[{zoom:z}]}).catch(function(){});
+      }
+    }catch(e){}
+  }
+  document.querySelectorAll(".frame-seg button").forEach(function(b){
+    b.addEventListener("click",function(){
+      document.querySelectorAll(".frame-seg button").forEach(function(x){x.classList.remove("on");});
+      b.classList.add("on"); frameMode=b.dataset.frame; applyHardwareZoom();
+    });
+  });
   function drawFrame(){
     var W=canvas.width,H=canvas.height;
-    ctx.fillStyle="#04382C"; ctx.fillRect(0,0,W,H);
-    if(cam.readyState>=2 && cam.videoWidth){
-      var vw=cam.videoWidth, vh=cam.videoHeight, scale=Math.max(W/vw,H/vh);
-      var dw=vw*scale, dh=vh*scale;
-      ctx.drawImage(cam,(W-dw)/2,(H-dh)/2,dw,dh); /* raw camera: not mirrored */
-    }
+    drawCam(pctx,prevCanvas.width,prevCanvas.height,true); /* preview: mirrored like a mirror */
+    drawCam(ctx,W,H,false); /* recorded video: not mirrored */
     /* soft shade at bottom for subtitles */
     var g=ctx.createLinearGradient(0,H-430,0,H);
     g.addColorStop(0,"rgba(4,40,31,0)"); g.addColorStop(1,"rgba(4,40,31,0.62)");
@@ -719,15 +801,24 @@
     var tNow=currentElapsed();
     if((recording||playing) && tNow<totalDur){
       var loc=locate(tNow);
-      var txt=chunkOf(sentences[loc.index]||"",loc.within);
+      var an=chunkAnim(sentences[loc.index]||"",loc.within);
       var font="800 44px 'Be Vietnam Pro', sans-serif";
-      var lines=wrapText(txt,W-90,font);
-      ctx.font=font; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
-      var lh=56, y=H-64-(lines.length-1)*lh;
+      var lines=wrapText(an.words.join(" "),W-90,font);
+      ctx.font=font; ctx.textAlign="left"; ctx.textBaseline="alphabetic"; ctx.lineJoin="round";
+      var lh=56, y=H-64-(lines.length-1)*lh, wi=0, space=ctx.measureText(" ").width;
       lines.forEach(function(line){
-        ctx.lineWidth=9; ctx.strokeStyle="rgba(0,0,0,0.72)"; ctx.lineJoin="round";
-        ctx.strokeText(line,W/2,y);
-        ctx.fillStyle="#FFFFFF"; ctx.fillText(line,W/2,y);
+        var lw=line.split(" "), x=(W-ctx.measureText(line).width)/2;
+        lw.forEach(function(w){
+          var a=an.alpha(wi++), ww=ctx.measureText(w).width;
+          if(a>0.01){
+            var dy=(1-Math.min(1,a*1.5))*14;
+            ctx.globalAlpha=a;
+            ctx.lineWidth=9; ctx.strokeStyle="rgba(0,0,0,0.72)"; ctx.strokeText(w,x,y+dy);
+            ctx.fillStyle="#FFFFFF"; ctx.fillText(w,x,y+dy);
+            ctx.globalAlpha=1;
+          }
+          x+=ww+space;
+        });
         y+=lh;
       });
     }
