@@ -52,6 +52,21 @@
     display:grid;place-items:center;font-size:16px;font-weight:800;border:2px solid var(--gold)
   }
   .hint{margin:2px 0 14px 42px;color:var(--muted);font-size:14.5px;line-height:1.5}
+  .ai{margin:0 0 14px;padding:14px;border-radius:18px;background:#F6FAF7;border:1.5px solid var(--line)}
+  .ai .lab{display:block;font-weight:800;font-size:16px;margin:0 0 8px}
+  .ai .tr{display:flex;gap:8px}
+  .ai input[type=text],.ai input[type=password],.ai select{font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;min-width:0}
+  .ai .tr input{flex:1}
+  .ai .mic{flex:0 0 52px;height:52px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:22px;cursor:pointer}
+  .ai .mic.on{background:#B3261E;color:#fff;border-color:#B3261E;animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.65}}
+  .ai .tr2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .ai .tr2 select{flex:1 1 120px}
+  .ai .tr2 .btn{flex:2 1 180px;padding:13px 10px;font-size:16.5px}
+  .ai .amsg{font-size:14.5px;color:var(--muted);margin:8px 2px 0;min-height:20px}
+  .ai details{margin-top:8px;font-size:14.5px;color:var(--muted)}
+  .ai details input{width:100%;margin-top:6px}
+  @media (prefers-reduced-motion:reduce){.ai .mic.on{animation:none}}
   textarea{
     width:100%;min-height:168px;resize:vertical;border:2px solid var(--line);border-radius:16px;
     padding:16px;font:inherit;font-size:18px;line-height:1.65;color:var(--ink);background:var(--cream)
@@ -245,6 +260,27 @@
   <!-- STEP 1 : script -->
   <section class="card" aria-label="Kịch bản">
     <h2><span class="n">1</span>Kịch bản của cô</h2>
+    <div class="ai">
+      <label class="lab" for="topicInput">✨ Nhờ AI viết kịch bản</label>
+      <div class="tr">
+        <input type="text" id="topicInput" placeholder="Gõ hoặc bấm mic nói chủ đề, ví dụ: lòng biết ơn mỗi sáng">
+        <button type="button" class="mic" id="micBtn" aria-label="Bấm để nói chủ đề">🎤</button>
+      </div>
+      <div class="tr2">
+        <select id="lenSelect" aria-label="Độ dài video">
+          <option value="30">Khoảng 30 giây</option>
+          <option value="60" selected>Khoảng 1 phút</option>
+          <option value="90">Khoảng 1 phút rưỡi</option>
+        </select>
+        <button type="button" class="btn btn-gold" id="aiBtn">✨ AI VIẾT GIÚP</button>
+      </div>
+      <p class="amsg" id="aiMsg"></p>
+      <details>
+        <summary>Khóa Gemini riêng (không bắt buộc)</summary>
+        Nếu AI miễn phí báo bận, cô dán khóa lấy miễn phí ở aistudio.google.com vào đây. Khóa chỉ lưu trên máy này.
+        <input type="password" id="geminiKey" placeholder="Dán khóa Gemini" autocomplete="off">
+      </details>
+    </div>
     <p class="hint">Cô dán hoặc sửa kịch bản vào ô dưới. Chữ sẽ hiện thật to phía trên camera, tô vàng từng câu để cô đọc theo.</p>
     <textarea id="scriptInput" aria-label="Nội dung kịch bản">Có một điều rất nhỏ nhưng đổi thay cả một ngày dài của bạn. Cuộc sống bận rộn khiến ta xem mọi điều tốt đẹp là hiển nhiên. Lòng biết ơn không làm khó khăn biến mất, nhưng giúp ta vững vàng hơn. Hãy viết ra ba điều bạn biết ơn mỗi buổi sáng thức dậy. Thói quen nhỏ này nuôi dưỡng bình yên rất bền lâu. Điều nhỏ bé nào đang làm lòng bạn ấm lại?</textarea>
     <div class="meta"><span id="wordCount"></span><span id="estTime"></span></div>
@@ -1002,6 +1038,68 @@
         });
       });
     },{once:true});
+  });
+
+  /* ---------- AI writes the script from a topic (+ speak the topic) ---------- */
+  var topicInput=$("topicInput"), aiBtn=$("aiBtn"), aiMsg=$("aiMsg"), keyInput=$("geminiKey"), micBtn=$("micBtn");
+  try{ keyInput.value=localStorage.getItem("ctq_gemini_key")||""; }catch(e){}
+  keyInput.addEventListener("change",function(){ try{ localStorage.setItem("ctq_gemini_key",keyInput.value.trim()); }catch(e){} });
+  function buildPrompt(topic,sec){
+    var words=Math.round(sec*2.3);
+    return "Bạn là người viết kịch bản video ngắn tiếng Việt cho một cô giáo lớn tuổi, giọng ấm áp, chân thành, gần gũi. "+
+      "Viết kịch bản để cô tự đọc trước camera, chủ đề: \""+topic+"\". Độ dài khoảng "+words+" từ (đọc khoảng "+sec+" giây). "+
+      "Yêu cầu: câu ngắn, dễ đọc, xưng 'cô' và gọi người xem là 'các bạn' hoặc 'bạn'; mở đầu bằng một câu gây chú ý; "+
+      "phần giữa có ý chính rõ ràng, ví dụ đời thường; kết bằng một câu hỏi hoặc lời mời bình luận. "+
+      "Chỉ trả về đúng lời đọc, viết liền thành đoạn văn, không tiêu đề, không gạch đầu dòng, không biểu tượng cảm xúc, không ghi chú cảnh quay, không dấu ngoặc.";
+  }
+  function cleanOut(t){
+    return String(t||"").replace(/\*\*|__|#+\s?/g,"").replace(/^[\s\-•*]+/gm,"").replace(/\[[^\]]*\]|\([^)]*(cảnh|quay|nhạc)[^)]*\)/gi,"")
+      .replace(/^\s*(kịch bản|tiêu đề)[^:\n]*:\s*/gim,"").replace(/\n{2,}/g,"\n").trim();
+  }
+  function askGemini(prompt,key){
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(key),{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+    }).then(function(r){ if(!r.ok) throw new Error("gemini "+r.status); return r.json(); })
+      .then(function(j){ var c=j&&j.candidates&&j.candidates[0]; return c&&c.content&&c.content.parts.map(function(x){return x.text||"";}).join("")||""; });
+  }
+  function askFree(prompt){
+    var ctl=window.AbortController?new AbortController():null; var to=setTimeout(function(){ if(ctl) ctl.abort(); },60000);
+    return fetch("https://text.pollinations.ai/"+encodeURIComponent(prompt)+"?seed="+Math.floor(Math.random()*1e6),ctl?{signal:ctl.signal}:{})
+      .then(function(r){ clearTimeout(to); if(!r.ok) throw new Error("free "+r.status); return r.text(); });
+  }
+  aiBtn.addEventListener("click",function(){
+    var topic=topicInput.value.trim();
+    if(!topic){ aiMsg.textContent="Cô gõ hoặc nói chủ đề vào ô trên trước nhé."; topicInput.focus(); return; }
+    if(recording||counting) return;
+    var prompt=buildPrompt(topic,+$("lenSelect").value), key=keyInput.value.trim();
+    aiBtn.disabled=true; aiBtn.textContent="AI ĐANG VIẾT…"; aiMsg.textContent="Cô chờ khoảng 10–30 giây nhé.";
+    var job=key? askGemini(prompt,key).catch(function(){ return askFree(prompt); }) : askFree(prompt);
+    job.then(function(t){
+      t=cleanOut(t);
+      if(t.length<40) throw new Error("short");
+      input.value=t; input.dispatchEvent(new Event("input"));
+      aiMsg.textContent="Xong rồi ạ! Cô đọc lại, sửa chỗ nào chưa ưng ngay trong ô bên dưới. Muốn bản khác thì bấm lại.";
+    }).catch(function(){
+      aiMsg.textContent="AI đang bận hoặc mạng yếu, cô bấm lại sau ít phút nhé. Nếu hay bị, cô thêm khóa Gemini ở mục bên dưới.";
+    }).then(function(){ aiBtn.disabled=false; aiBtn.textContent="✨ AI VIẾT GIÚP"; });
+  });
+  /* microphone: speak the topic */
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null;
+  if(!SR) micBtn.hidden=true;
+  micBtn.addEventListener("click",function(){
+    if(!SR) return;
+    if(rec){ rec.stop(); return; }
+    rec=new SR(); rec.lang="vi-VN"; rec.interimResults=true; rec.continuous=false;
+    var before=topicInput.value.trim();
+    rec.onresult=function(e){
+      var t=""; for(var i=0;i<e.results.length;i++) t+=e.results[i][0].transcript;
+      topicInput.value=(before?before+" ":"")+t.trim();
+    };
+    rec.onerror=function(e){ aiMsg.textContent= e.error==="not-allowed" ? "Cô cho phép micro thì mới nói được ạ." : "Con chưa nghe rõ, cô bấm mic nói lại nhé."; };
+    rec.onend=function(){ micBtn.classList.remove("on"); rec=null; };
+    micBtn.classList.add("on"); aiMsg.textContent="Cô nói chủ đề đi ạ… (nói xong tự dừng)";
+    try{ rec.start(); }catch(e){ micBtn.classList.remove("on"); rec=null; }
   });
 
   parseScript();
