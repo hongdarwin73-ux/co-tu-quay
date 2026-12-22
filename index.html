@@ -40,69 +40,7 @@
   }
   h1 .gold{color:var(--gold-d)}
   .sub{margin:0 auto;max-width:460px;color:var(--muted);font-size:16.5px;line-height:1.55}
-  .steps{display:flex;gap:8px;justify-content:center;margin:16px 0 4px;flex-wrap:wrap}
-  .steps span{
-    background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;
-    font-size:13.5px;font-weight:700;color:var(--deep)
-  }
-  .steps b{color:var(--gold-d)}
   /* ---------- chrome guide (top of page) ---------- */
-  .chrome-guide{
-    margin-top:6px;background:linear-gradient(165deg,var(--deep),var(--deep2));color:#fff;
-    border:3px solid var(--gold);border-radius:28px;box-shadow:0 24px 54px rgba(4,56,44,.38);
-    padding:24px 20px 20px
-  }
-  .chrome-guide .cg-badge{
-    display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:var(--deep2);
-    font-weight:900;font-size:14.5px;letter-spacing:.4px;padding:8px 16px;border-radius:999px
-  }
-  .chrome-guide .cg-badge .dots{font-size:19px;line-height:1;font-weight:900}
-  .chrome-guide h2{
-    margin:14px 0 6px;font-size:clamp(26px,7.4vw,34px);line-height:1.18;font-weight:900;letter-spacing:-.4px
-  }
-  .chrome-guide h2 .gold{color:var(--gold)}
-  .cg-lead{margin:0 0 16px;font-size:17.5px;line-height:1.55;color:#E4F3EA}
-  .cg-lead b{color:var(--gold)}
-  .cg-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:13px}
-  .cg-steps li{display:flex;gap:13px;align-items:flex-start;font-size:18px;line-height:1.5}
-  .cg-steps .cg-n{
-    flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:var(--gold);color:var(--deep2);
-    display:grid;place-items:center;font-size:19px;font-weight:900;margin-top:1px
-  }
-  .cg-steps b{color:var(--gold)}
-  .cg-steps .dots{
-    display:inline-block;background:#fff;color:var(--deep2);border-radius:9px;padding:0 9px;
-    font-weight:900;white-space:nowrap
-  }
-  .cg-steps .menu-name{
-    display:inline-block;background:rgba(246,215,123,.2);border:1.5px solid var(--gold);
-    border-radius:9px;padding:0 9px;color:#FFF3C4;font-weight:800
-  }
-  .cg-menu{margin:18px 0 4px}
-  .cg-menu .cg-menu-lab{font-size:14.5px;font-weight:700;color:#BFE3D2;margin:0 0 8px}
-  .cg-menu .sheet{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,.28)}
-  .cg-menu .sheet div{
-    padding:14px 16px;font-size:16.5px;color:#8A9A92;display:flex;align-items:center;gap:10px
-  }
-  .cg-menu .sheet div+div{border-top:1px solid #E7EEE9}
-  .cg-menu .sheet .pick{
-    background:linear-gradient(160deg,#FBE7A1,var(--gold));color:var(--deep2);font-weight:900;font-size:17.5px
-  }
-  .cg-menu .sheet .pick .hand{margin-left:auto;font-size:14px;font-weight:900;white-space:nowrap}
-  .cg-copy{margin-top:18px}
-  .cg-copy .btn{padding:19px 16px;font-size:18.5px}
-  .cg-copy-status{margin:10px 2px 0;font-size:15px;line-height:1.55;color:#D9EFE2;text-align:center;min-height:23px}
-  .cg-copy-status b{color:var(--gold)}
-  .cg-link-fallback{
-    display:none;width:100%;margin-top:10px;border:2px solid var(--gold);border-radius:12px;padding:12px;
-    font:inherit;font-size:14px;color:var(--deep2);background:#FFFDF5
-  }
-  .cg-link-fallback.on{display:block}
-  .cg-note{
-    margin:14px 0 0;padding-top:14px;border-top:1.5px dashed rgba(246,215,123,.55);
-    font-size:15.5px;line-height:1.55;color:#CDEBDD;text-align:center
-  }
-  .cg-note b{color:#fff}
   /* ---------- cards ---------- */
   .card{
     background:#fff;border:1.5px solid var(--line);border-radius:24px;box-shadow:var(--shadow);
@@ -262,13 +200,6 @@
   .error .fix.main h3{color:var(--deep2)}
   .error .fix-note{margin:12px 0 0;font-size:15.5px;line-height:1.6;color:#7A4A3A}
   .error .fix-note b{color:#9C2B1B}
-  .tech-error{
-    margin:16px 0 0!important;font-size:13.5px!important;color:#9A7B72!important;text-align:center
-  }
-  .tech-error code{
-    font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:#9C2B1B;
-    background:rgba(217,58,43,.09);border-radius:7px;padding:2px 8px
-  }
   .error .btn{margin-top:14px}
   /* ---------- result / upload ---------- */
   .result{display:none}
@@ -279,7 +210,6 @@
   }
   .result .fmt{text-align:center;color:var(--muted);font-weight:700;font-size:14.5px;margin:8px 0 14px}
   .stack{display:flex;flex-direction:column;gap:12px}
-  .upload input{display:none}
   footer{
     margin-top:30px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.7
   }
@@ -291,39 +221,10 @@
 <body>
 <div class="wrap">
 
-  <!-- Guide: page must run in real Chrome, camera is blocked inside the Muse app -->
-  <section class="chrome-guide hidden" id="chromeGuide" aria-label="Hướng dẫn mở trang để dùng được camera">
-    <span class="cg-badge"><span class="dots" aria-hidden="true">⋮</span> CÔ ĐỌC CHỖ NÀY TRƯỚC NHÉ</span>
-    <h2>Trang này đang bị <span class="gold">chặn camera</span></h2>
-    <p class="cg-lead" id="cgLead">Trang đang được mở bên trong một khung của Muse. Muse khóa camera, micro và nút tải về trong khung này, <b>kể cả khi cô mở bằng Chrome</b>. Cô cần mở app bằng link riêng (không phải link muse.ai). Trong lúc chờ, cô vẫn dùng được phần chữ chạy để tập đọc.</p>
-    <ol class="cg-steps" id="cgSteps" hidden>
-      <li><span class="cg-n">1</span><div>Bấm dấu <span class="dots">ba chấm ⋮</span> ở <b>góc trên bên phải</b> màn hình.</div></li>
-      <li><span class="cg-n">2</span><div>Chọn dòng <span class="menu-name">“Mở trong trình duyệt Chrome”</span></div></li>
-      <li><span class="cg-n">3</span><div>Trang mở trong Chrome thật, cô kéo xuống bấm nút xanh <b>“MỞ CAMERA”</b>.</div></li>
-    </ol>
-    <div class="cg-menu" id="cgMenu" aria-hidden="true" hidden>
-      <p class="cg-menu-lab">Dòng cô cần bấm trong menu trông như thế này:</p>
-      <div class="sheet">
-        <div class="pick">Mở trong trình duyệt Chrome <span class="hand">← bấm dòng này</span></div>
-        <div>Cài đặt và tạo lối tắt</div>
-        <div>Kiểm soát trang web…</div>
-      </div>
-    </div>
-    <div class="cg-copy">
-      <button class="btn btn-gold" id="copyLinkBtn" type="button">Sao chép link trang này</button>
-      <p class="cg-copy-status" id="copyStatus">Nếu không thấy dòng trên: bấm nút sao chép, mở Chrome rồi dán vào thanh địa chỉ.</p>
-      <input class="cg-link-fallback" id="linkFallback" type="text" readonly aria-label="Link trang Cô Tự Quay">
-    </div>
-    <p class="cg-note">Nếu cô đã mở trang trong <b>Chrome thật</b> rồi thì bỏ qua hộp này, kéo xuống bấm <b>MỞ CAMERA</b> là quay được.</p>
-  </section>
-
   <header class="brand">
     <span class="mark"><span class="dot"></span>Thân Tâm Trí Thanh Hồng</span>
     <h1>Cô tự quay,<br>chữ chạy ngay <span class="gold">trước mắt</span></h1>
-    <p class="sub">Cô chỉ cần dán kịch bản, mở camera rồi đọc theo chữ vàng. Quay xong tải video về máy, phụ đề đã ghép sẵn trong video.</p>
-    <div class="steps">
-      <span><b>1</b> Dán kịch bản</span><span><b>2</b> Mở camera</span><span><b>3</b> Đọc &amp; quay</span><span><b>4</b> Tải về</span>
-    </div>
+    <p class="sub">Dán kịch bản, mở camera, đọc theo chữ vàng rồi tải video về.</p>
   </header>
 
   <!-- STEP 1 : script -->
@@ -355,29 +256,13 @@
   <div class="error" id="errorBox" role="alert">
     <h2>Camera chưa mở được, cô đừng lo nhé</h2>
     <p id="errorMsg">Trang chưa được cấp quyền dùng camera và micro.</p>
-    <p class="fix-note" id="frameNote" hidden><b>Lý do:</b> trang đang nằm trong khung của Muse, khung này khóa camera và micro. Làm Cách 1 hay Cách 2 cũng không mở được. Cô cần mở app bằng link riêng (không phải link muse.ai).</p>
-
-    <div class="fix main">
-      <h3>Cách 1 — quan trọng nhất: mở trang trong trình duyệt Chrome thật</h3>
-      <ol>
-        <li>Bấm dấu <b>ba chấm ⋮</b> ở <b>góc trên bên phải</b> màn hình.</li>
-        <li>Chọn dòng <b>“Mở trong trình duyệt Chrome”</b>.</li>
-        <li>Trang mở trong Chrome thật, cô bấm lại nút xanh <b>MỞ CAMERA</b> và chọn <b>Cho phép</b> khi điện thoại hỏi.</li>
-      </ol>
-      <p class="fix-note">Nếu menu ba chấm <b>không có mục “Cài đặt”</b> thì cô đang ở trong app Muse — camera vẫn bị chặn ở đó, cô cứ chọn dòng <b>“Mở trong trình duyệt Chrome”</b> là đúng đường.</p>
-    </div>
-
     <div class="fix">
-      <h3>Cách 2 — khi đã ở trong Chrome thật mà vẫn bị chặn</h3>
       <ol>
-        <li>Bấm biểu tượng <b>ổ khóa</b> cạnh địa chỉ trang ở trên cùng.</li>
-        <li>Chọn <b>Quyền</b> → <b>Máy ảnh</b> → <b>Cho phép</b>; làm tương tự với <b>Micro</b>.</li>
-        <li>Hoặc bấm <b>ba chấm ⋮</b> → <b>Cài đặt</b> → <b>Cài đặt trang web</b> → <b>Máy ảnh / Micro</b> → <b>Cho phép</b>.</li>
-        <li>Quay lại trang và bấm nút thử lại bên dưới.</li>
+        <li>Bấm biểu tượng <b>ổ khóa</b> (hoặc dấu chỉnh) cạnh địa chỉ trang ở trên cùng.</li>
+        <li>Bật <b>Máy ảnh</b> và <b>Micro</b> sang <b>Cho phép</b>.</li>
+        <li>Bấm nút thử lại bên dưới.</li>
       </ol>
     </div>
-
-    <p class="tech-error" id="techError">Mã lỗi kỹ thuật: <code id="techErrorName">—</code></p>
     <button class="btn btn-gold" id="retryBtn" type="button">THỬ MỞ LẠI CAMERA</button>
   </div>
 
@@ -431,24 +316,16 @@
   <!-- result -->
   <section class="card result" id="resultCard" aria-label="Video vừa quay">
     <h2><span class="n">✓</span>Video của cô đây ạ</h2>
-    <p class="hint">Cô xem lại, ưng thì tải về máy. Chưa ưng thì bấm quay lại, quay bản mới.</p>
+    <p class="hint">Cô xem lại, ưng thì tải về máy. Không cần nữa thì bấm Xóa video.</p>
     <video id="resultVideo" controls playsinline></video>
     <p class="fmt" id="resultFmt"></p>
     <div class="stack">
       <a class="btn btn-gold" id="downloadBtn" href="#" download>⬇ &nbsp;TẢI VIDEO VỀ MÁY</a>
       <div class="pair" style="display:flex;gap:12px">
-        <button class="btn btn-soft" id="srtBtn" type="button" style="flex:1">Tải phụ đề (.srt)</button>
         <button class="btn btn-soft" id="retakeBtn" type="button" style="flex:1">↺ Quay lại</button>
+        <button class="btn btn-soft" id="deleteBtn" type="button" style="flex:1;color:#B3261E">🗑 Xóa video</button>
       </div>
     </div>
-  </section>
-
-  <!-- fallback upload -->
-  <section class="card upload" aria-label="Tải video có sẵn">
-    <h2><span class="n">+</span>Video cô đã quay sẵn</h2>
-    <p class="hint">Nếu cô đã quay bằng camera điện thoại, chọn video đó tại đây để xem lại và tải kèm phụ đề.</p>
-    <label class="btn btn-soft" for="uploadInput" style="cursor:pointer">⬆ &nbsp;Tải video cô đã quay lên</label>
-    <input type="file" id="uploadInput" accept="video/*">
   </section>
 
   <footer>
@@ -466,7 +343,7 @@
   var input=$("scriptInput"), view=$("scriptView"), stage=$("stage"), cam=$("camVideo"),
       subtitle=$("subtitle"), subtitleText=$("subtitleText"), statusEl=$("status"),
       openBtn=$("openCamBtn"), recBtn=$("recBtn"), stopBtn=$("stopBtn"),
-      errorBox=$("errorBox"), errorMsg=$("errorMsg"), techErrorName=$("techErrorName"),
+      errorBox=$("errorBox"), errorMsg=$("errorMsg"),
       countdownEl=$("countdown"),
       recDot=$("recDot"), recTime=$("recTime"), resultCard=$("resultCard"),
       resultVideo=$("resultVideo"), resultFmt=$("resultFmt"), downloadBtn=$("downloadBtn"),
@@ -478,22 +355,8 @@
   var stream=null, recorder=null, chunks=[], recMime="", recExt="webm";
   var playing=false, playStart=0, playOffset=0, rafId=null, drawId=null;
   var recording=false, recStartedAt=0, recTimerId=null, counting=false;
-  var resultUrl=null, recCanvasStream=null, cueLog=[], lastCue=-1;
+  var resultUrl=null, recCanvasStream=null;
 
-  /* ---------- where is the page running? ---------- */
-  var inFrame=false;
-  try{ inFrame=window.self!==window.top; }catch(e){ inFrame=true; }
-  var cameraPolicyBlocked=false;
-  try{
-    var fp=document.permissionsPolicy||document.featurePolicy;
-    if(fp&&fp.allowsFeature) cameraPolicyBlocked=!fp.allowsFeature("camera")||!fp.allowsFeature("microphone");
-  }catch(e){}
-  var frameBlocked=cameraPolicyBlocked||(inFrame&&/muse\.ai|metaaiusercontent/.test(location.hostname+document.referrer));
-  if(frameBlocked){
-    $("chromeGuide").classList.remove("hidden");
-    $("frameNote").hidden=false;
-    document.querySelectorAll("#errorBox .fix").forEach(function(el){ el.hidden=true; });
-  }
 
   /* ---------- script parsing ---------- */
   function parseScript(){
@@ -594,10 +457,6 @@
     }
     renderDomSubtitle(sentences[loc.index]||"", loc.within);
     subtitle.classList.toggle("on", !!stream && (playing||recording) && t<totalDur);
-    if(recording && loc.index!==lastCue && t<totalDur){
-      lastCue=loc.index;
-      cueLog.push({i:loc.index, at:(Date.now()-recStartedAt)/1000});
-    }
     return loc;
   }
   function tick(){
@@ -637,59 +496,19 @@
   });
   $("fontUp").addEventListener("click",function(){ fontSize=Math.min(40,fontSize+2); view.style.fontSize=fontSize+"px"; highlightAt(currentElapsed()); });
   $("fontDown").addEventListener("click",function(){ fontSize=Math.max(19,fontSize-2); view.style.fontSize=fontSize+"px"; highlightAt(currentElapsed()); });
-  input.addEventListener("input",function(){ if(recording) return; cueLog=[]; pauseReading(false); playOffset=0; parseScript(); });
-
-  /* ---------- copy page link (to paste into real Chrome) ---------- */
-  var PAGE_LINK=inFrame?"https://muse.ai/s/co-tu-quay-thanh-hong-qxy6xmpvxhxcnxmg/drLmiuyI9VZHRENB_mQjXB0ClorfyAQH0PyVd8haIpM":location.href;
-  $("copyLinkBtn").addEventListener("click",function(){
-    var status=$("copyStatus"), fallback=$("linkFallback");
-    function copied(){
-      fallback.classList.remove("on");
-      status.innerHTML="<b>Đã sao chép link rồi ạ.</b> Cô mở Chrome, chạm giữ thanh địa chỉ rồi chọn <b>Dán</b>.";
-    }
-    function manual(){
-      fallback.value=PAGE_LINK;
-      fallback.classList.add("on");
-      fallback.focus(); fallback.select();
-      status.innerHTML="Cô chạm giữ dòng link vừa hiện ra rồi chọn <b>Sao chép</b>, sau đó dán vào Chrome nhé.";
-    }
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(PAGE_LINK).then(copied).catch(function(){
-        try{
-          var ta=document.createElement("textarea");
-          ta.value=PAGE_LINK; ta.style.position="fixed"; ta.style.opacity="0";
-          document.body.appendChild(ta); ta.select();
-          var ok=document.execCommand("copy"); ta.remove();
-          if(ok) copied(); else manual();
-        }catch(e){ manual(); }
-      });
-    }else{
-      try{
-        var ta2=document.createElement("textarea");
-        ta2.value=PAGE_LINK; ta2.style.position="fixed"; ta2.style.opacity="0";
-        document.body.appendChild(ta2); ta2.select();
-        var ok2=document.execCommand("copy"); ta2.remove();
-        if(ok2) copied(); else manual();
-      }catch(e){ manual(); }
-    }
-  });
+  input.addEventListener("input",function(){ if(recording) return; pauseReading(false); playOffset=0; parseScript(); });
 
   /* ---------- camera ---------- */
   function showError(msg, techName){
-    if(frameBlocked && techName!=="NotFoundError" && techName!=="NotReadableError")
-      msg="Camera và micro bị khung của Muse khóa, nên trang không mở được camera ở đây (kể cả trong Chrome).";
     errorMsg.textContent=msg;
-    techErrorName.textContent=techName||"UnknownError";
     errorBox.classList.add("on");
     errorBox.scrollIntoView({behavior:"smooth",block:"start"});
-    statusEl.innerHTML= frameBlocked
-      ? "Camera bị Muse khóa. Cô cần mở app bằng link riêng, xem hộp màu hồng ở trên."
-      : "Camera chưa mở được. Cô làm theo <b>Cách 1</b> trong hộp màu hồng ở trên nhé.";
+    statusEl.innerHTML="Camera chưa mở được. Cô xem hướng dẫn trong hộp màu hồng ở trên nhé.";
   }
   function openCamera(){
     errorBox.classList.remove("on");
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      showError("Trang đang mở ở nơi chưa cho dùng camera. Cô làm Cách 1 dưới đây: mở trang trong trình duyệt Chrome thật rồi bấm MỞ CAMERA.", "NotSupportedError");
+      showError("Trình duyệt này chưa cho dùng camera. Cô mở link bằng Chrome (Android) hoặc Safari (iPhone) nhé.", "NotSupportedError");
       return;
     }
     openBtn.disabled=true; openBtn.textContent="ĐANG MỞ CAMERA…";
@@ -713,13 +532,13 @@
       openBtn.innerHTML="MỞ CAMERA — CÓ CHỮ ĐỂ ĐỌC";
       var name=err&&err.name?err.name:"UnknownError";
       if(name==="NotAllowedError"||name==="SecurityError")
-        showError("Camera và micro đang bị chặn. Nếu cô đang ở trong app Muse, cô làm Cách 1 dưới đây trước: mở trang trong trình duyệt Chrome thật.", name);
+        showError("Camera và micro đang bị chặn. Cô cho phép theo 3 bước dưới đây.", name);
       else if(name==="NotFoundError"||name==="OverconstrainedError")
-        showError("Trang chưa tìm thấy camera trước hoặc micro. Cô mở trang trong trình duyệt Chrome thật theo Cách 1 dưới đây rồi bấm thử lại nhé.", name);
+        showError("Trang chưa tìm thấy camera hoặc micro. Cô kiểm tra máy rồi bấm thử lại nhé.", name);
       else if(name==="NotReadableError"||name==="AbortError")
-        showError("Camera đang được ứng dụng khác sử dụng. Cô đóng ứng dụng đó, mở trang trong trình duyệt Chrome thật theo Cách 1 rồi thử lại nhé.", name);
+        showError("Camera đang được ứng dụng khác sử dụng. Cô đóng ứng dụng đó rồi bấm thử lại nhé.", name);
       else
-        showError("Trang chưa mở được camera. Cô làm Cách 1 dưới đây trước: mở trang trong trình duyệt Chrome thật rồi bấm MỞ CAMERA.", name);
+        showError("Trang chưa mở được camera. Cô bấm thử lại nhé.", name);
     });
   }
   openBtn.addEventListener("click",openCamera);
@@ -851,7 +670,7 @@
   recBtn.addEventListener("click",function(){
     if(!stream||recording||counting) return;
     if(!window.MediaRecorder){
-      showError("Nơi đang mở trang chưa hỗ trợ quay trực tiếp. Cô mở trang trong trình duyệt Chrome thật theo Cách 1 dưới đây, hoặc quay bằng camera điện thoại rồi dùng ô “Tải video cô đã quay lên” ở dưới nhé.", "NotSupportedError");
+      showError("Trình duyệt này chưa quay trực tiếp được. Cô mở link bằng Chrome (Android) hoặc Safari (iPhone) nhé.", "NotSupportedError");
       return;
     }
     counting=true; recBtn.classList.add("hidden");
@@ -877,7 +696,7 @@
     recorder.ondataavailable=function(e){ if(e.data&&e.data.size) chunks.push(e.data); };
     recorder.onstop=finishRecording;
     recorder.start(250);
-    recording=true; recStartedAt=Date.now(); cueLog=[]; lastCue=-1; input.readOnly=true;
+    recording=true; recStartedAt=Date.now(); input.readOnly=true;
     recDot.classList.add("on"); recTime.textContent="00:00";
     stopBtn.classList.remove("hidden");
     statusEl.innerHTML="<b>Đang quay.</b> Cô đọc theo chữ vàng, đọc xong bấm DỪNG QUAY.";
@@ -918,44 +737,14 @@
     statusEl.innerHTML="Cô sẵn sàng thì bấm <b>BẮT ĐẦU QUAY</b> để quay bản mới nhé.";
   });
 
-  /* ---------- SRT ---------- */
-  function srtTime(sec){
-    var ms=Math.round((sec%1)*1000), s=Math.floor(sec)%60, m=Math.floor(sec/60)%60, h=Math.floor(sec/3600);
-    var p=function(x,l){ x=String(x); while(x.length<l)x="0"+x; return x; };
-    return p(h,2)+":"+p(m,2)+":"+p(s,2)+","+p(ms,3);
-  }
-  function downloadSrt(){
-    var acc=0, out=[];
-    if(cueLog.length){
-      cueLog.forEach(function(c,k){
-        var end=k+1<cueLog.length? cueLog[k+1].at : c.at+durations[c.i];
-        out.push(String(k+1), srtTime(c.at)+" --> "+srtTime(end), sentences[c.i]||"", "");
-      });
-    }else sentences.forEach(function(s,i){
-      out.push(String(i+1), srtTime(acc)+" --> "+srtTime(acc+durations[i]), s, "");
-      acc+=durations[i];
-    });
-    var blob=new Blob(["\ufeff"+out.join("\n")],{type:"text/plain;charset=utf-8"});
-    var a=document.createElement("a");
-    a.href=URL.createObjectURL(blob); a.download="phu-de-thanh-hong.srt";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-  }
-  $("srtBtn").addEventListener("click",downloadSrt);
-
-  /* ---------- upload fallback ---------- */
-  $("uploadInput").addEventListener("change",function(e){
-    var f=e.target.files&&e.target.files[0];
-    if(!f) return;
-    cueLog=[];
-    if(resultUrl) URL.revokeObjectURL(resultUrl);
-    resultUrl=URL.createObjectURL(f);
-    resultVideo.src=resultUrl;
-    downloadBtn.href=resultUrl; downloadBtn.setAttribute("download",f.name);
-    var ext=(f.name.split(".").pop()||"video").toUpperCase();
-    resultFmt.textContent="Video cô đã quay · định dạng "+ext+" · "+(f.size/1048576).toFixed(1)+" MB";
-    resultCard.classList.add("on");
-    resultCard.scrollIntoView({behavior:"smooth",block:"start"});
+  /* ---------- delete finished video ---------- */
+  $("deleteBtn").addEventListener("click",function(){
+    resultVideo.pause(); resultVideo.removeAttribute("src"); resultVideo.load();
+    if(resultUrl){ URL.revokeObjectURL(resultUrl); resultUrl=null; }
+    chunks=[]; downloadBtn.href="#";
+    resultCard.classList.remove("on");
+    statusEl.innerHTML="<b>Đã xóa video.</b> Cô bấm BẮT ĐẦU QUAY khi muốn quay bản mới.";
+    stage.scrollIntoView({behavior:"smooth",block:"center"});
   });
 
   parseScript();
