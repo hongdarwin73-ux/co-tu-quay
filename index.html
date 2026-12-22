@@ -208,6 +208,21 @@
     width:min(100%,400px);aspect-ratio:9/16;object-fit:contain;background:#06231B;border-radius:22px;
     border:3px solid var(--gold);display:block;margin:6px auto 4px
   }
+  .edit{margin:16px 0 4px;padding:16px;border:1.5px solid var(--line);border-radius:20px;background:#F6FAF7}
+  .edit h3{margin:0 0 12px;font-size:18px;font-weight:900;color:var(--deep2)}
+  .edit .er{margin:0 0 14px}
+  .edit .er label{display:flex;justify-content:space-between;font-weight:800;font-size:15.5px;margin-bottom:6px}
+  .edit .er label b{color:var(--emerald)}
+  .edit input[type=range]{width:100%;height:32px;accent-color:var(--emerald)}
+  .edit .mus{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .edit .mus .name{flex:1 1 140px;font-size:14.5px;color:var(--muted);overflow-wrap:anywhere}
+  .edit .row2{display:flex;gap:10px;flex-wrap:wrap}
+  .edit .row2 .btn{flex:1 1 140px;padding:14px 10px;font-size:16px}
+  .edit .prog{height:12px;border-radius:99px;background:#E1ECE5;overflow:hidden;margin:12px 0 4px;display:none}
+  .edit .prog.on{display:block}
+  .edit .prog i{display:block;height:100%;width:0;background:var(--emerald);transition:width .2s}
+  .edit .emsg{font-size:14.5px;color:var(--muted);text-align:center;margin:6px 0 0;min-height:20px}
+  #musicInput{display:none}
   .result .fmt{text-align:center;color:var(--muted);font-weight:700;font-size:14.5px;margin:8px 0 14px}
   .stack{display:flex;flex-direction:column;gap:12px}
   footer{
@@ -307,6 +322,12 @@
         <button type="button" data-beauty="1" class="on">Nhẹ</button>
         <button type="button" data-beauty="2">Đẹp</button>
       </div>
+      <span class="lab" style="margin-top:14px">Giọng nói</span>
+      <div class="seg voice-seg" role="group" aria-label="Giọng nói">
+        <button type="button" data-voice="0">Tự nhiên</button>
+        <button type="button" data-voice="1" class="on">Ấm áp</button>
+        <button type="button" data-voice="2">Ngọt ngào</button>
+      </div>
     </div>
 
     <div class="controls">
@@ -325,6 +346,36 @@
     <p class="hint">Cô xem lại, ưng thì tải về máy. Không cần nữa thì bấm Xóa video.</p>
     <video id="resultVideo" controls playsinline></video>
     <p class="fmt" id="resultFmt"></p>
+    <div class="edit" id="editBox">
+      <h3>✂ Sửa video</h3>
+      <div class="er">
+        <label for="cutStart">Bỏ đoạn đầu <b id="cutStartLab">0,0 giây</b></label>
+        <input type="range" id="cutStart" min="0" max="10" step="0.1" value="0">
+      </div>
+      <div class="er">
+        <label for="cutEnd">Bỏ đoạn cuối <b id="cutEndLab">0,0 giây</b></label>
+        <input type="range" id="cutEnd" min="0" max="10" step="0.1" value="0">
+      </div>
+      <div class="er">
+        <label>Nhạc nền <b id="musicLab">Chưa có</b></label>
+        <div class="mus">
+          <label class="btn btn-soft" for="musicInput" style="flex:1 1 140px;padding:12px 10px;font-size:15.5px;cursor:pointer;margin:0">♫ Chọn nhạc trong máy</label>
+          <button class="btn btn-soft" id="musicClear" type="button" style="flex:0 0 auto;padding:12px 14px;font-size:15.5px" hidden>Bỏ nhạc</button>
+        </div>
+        <input type="file" id="musicInput" accept="audio/*">
+      </div>
+      <div class="er" id="musicVolRow" hidden>
+        <label for="musicVol">Độ to của nhạc <b id="musicVolLab">20%</b></label>
+        <input type="range" id="musicVol" min="0" max="100" step="5" value="20">
+      </div>
+      <div class="row2">
+        <button class="btn btn-soft" id="editPreview" type="button">▶ Xem thử đoạn đã cắt</button>
+        <button class="btn btn-gold" id="editExport" type="button">✓ Lưu bản đã sửa</button>
+      </div>
+      <div class="prog" id="editProg"><i id="editBar"></i></div>
+      <p class="emsg" id="editMsg">Kéo thanh để bỏ đoạn thừa, chọn nhạc nếu muốn, rồi bấm Lưu bản đã sửa.</p>
+      <button class="btn btn-soft" id="editUndo" type="button" style="margin-top:8px" hidden>↩ Quay về bản gốc</button>
+    </div>
     <div class="stack">
       <a class="btn btn-gold" id="downloadBtn" href="#" download>⬇ &nbsp;TẢI VIDEO VỀ MÁY</a>
       <div class="pair" style="display:flex;gap:12px">
@@ -490,10 +541,10 @@
   $("readRestart").addEventListener("click",function(){ startReading(true); });
 
   /* ---------- settings ---------- */
-  document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg) button").forEach(function(b){
+  document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg):not(.voice-seg) button").forEach(function(b){
     b.addEventListener("click",function(){
       if(recording||counting) return;
-      document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg) button").forEach(function(x){x.classList.remove("on");});
+      document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg):not(.voice-seg) button").forEach(function(x){x.classList.remove("on");});
       b.classList.add("on"); speed=b.dataset.speed;
       var ratio=totalDur? currentElapsed()/totalDur:0;
       computeDurations(); playOffset=ratio*totalDur; playStart=performance.now();
@@ -610,6 +661,42 @@
       b.classList.add("on"); beauty=+b.dataset.beauty;
     });
   });
+  /* voice: warm, clear and sweet (EQ + gentle compressor + small room) */
+  var voiceMode=1, voiceCtx=null;
+  var VOICE={1:{low:4, mud:-2, pres:2.5, air:2.5, wet:.10}, 2:{low:2.5, mud:-2.5, pres:3.5, air:4.5, wet:.14}};
+  document.querySelectorAll(".voice-seg button").forEach(function(b){
+    b.addEventListener("click",function(){
+      if(recording||counting) return;
+      document.querySelectorAll(".voice-seg button").forEach(function(x){x.classList.remove("on");});
+      b.classList.add("on"); voiceMode=+b.dataset.voice;
+    });
+  });
+  function voiceTracks(){
+    var raw=stream.getAudioTracks();
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!voiceMode||!raw.length||!AC) return raw;
+    try{
+      var V=VOICE[voiceMode], ac=new AC(); voiceCtx=ac;
+      var src=ac.createMediaStreamSource(new MediaStream(raw));
+      function f(type,freq,gain,q){ var n=ac.createBiquadFilter(); n.type=type; n.frequency.value=freq; if(gain!=null) n.gain.value=gain; if(q) n.Q.value=q; return n; }
+      var hp=f("highpass",85,null,.7), low=f("lowshelf",190,V.low), mud=f("peaking",420,V.mud,1.1),
+          pres=f("peaking",3200,V.pres,.9), air=f("highshelf",9000,V.air), deS=f("peaking",7000,-2,3);
+      var comp=ac.createDynamicsCompressor();
+      comp.threshold.value=-24; comp.knee.value=18; comp.ratio.value=3; comp.attack.value=.006; comp.release.value=.22;
+      var out=ac.createGain(); out.gain.value=1.25;
+      /* small warm room reverb from a generated impulse */
+      var len=Math.floor(ac.sampleRate*1.1), ir=ac.createBuffer(2,len,ac.sampleRate);
+      for(var ch=0;ch<2;ch++){ var d=ir.getChannelData(ch); for(var i=0;i<len;i++){ d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2); } }
+      var conv=ac.createConvolver(); conv.buffer=ir;
+      var wet=ac.createGain(); wet.gain.value=V.wet; var wetLp=f("lowpass",5000);
+      var dest=ac.createMediaStreamDestination();
+      src.connect(hp); hp.connect(low); low.connect(mud); mud.connect(pres); pres.connect(deS); deS.connect(air); air.connect(comp);
+      comp.connect(out); out.connect(dest);
+      comp.connect(conv); conv.connect(wetLp); wetLp.connect(wet); wet.connect(dest);
+      if(ac.state==="suspended") ac.resume();
+      return dest.stream.getAudioTracks();
+    }catch(e){ return raw; }
+  }
   function applyHardwareZoom(){
     try{
       var tr=stream&&stream.getVideoTracks()[0];
@@ -714,7 +801,7 @@
   function beginRecording(){
     var picked=pickMime(); recMime=picked.mime; recExt=picked.ext;
     var canvasStream=canvas.captureStream(30); recCanvasStream=canvasStream;
-    var tracks=canvasStream.getVideoTracks().concat(stream.getAudioTracks());
+    var tracks=canvasStream.getVideoTracks().concat(voiceTracks());
     var mixed=new MediaStream(tracks);
     chunks=[];
     try{
@@ -740,6 +827,7 @@
   function finishRecording(){
     recording=false; clearInterval(recTimerId); input.readOnly=false;
     if(recCanvasStream){ recCanvasStream.getTracks().forEach(function(t){t.stop();}); recCanvasStream=null; }
+    if(voiceCtx){ voiceCtx.close().catch(function(){}); voiceCtx=null; }
     recDot.classList.remove("on"); stopBtn.classList.add("hidden");
     recBtn.classList.remove("hidden");
     pauseReading(false);
@@ -750,12 +838,14 @@
       return;
     }
     if(resultUrl) URL.revokeObjectURL(resultUrl);
+    if(origUrl && origUrl!==resultUrl) URL.revokeObjectURL(origUrl);
     resultUrl=URL.createObjectURL(blob);
     var stamp=new Date(), pad=function(x){return (x<10?"0":"")+x;};
     var name="thanh-hong-"+stamp.getFullYear()+pad(stamp.getMonth()+1)+pad(stamp.getDate())+"-"+pad(stamp.getHours())+pad(stamp.getMinutes())+"."+recExt;
     resultVideo.src=resultUrl;
     downloadBtn.href=resultUrl; downloadBtn.setAttribute("download",name);
     resultFmt.textContent="Định dạng "+recExt.toUpperCase()+" · "+(blob.size/1048576).toFixed(1)+" MB · phụ đề và tên thương hiệu đã ghép trong video";
+    origUrl=resultUrl; origName=name; origFmt=resultFmt.textContent; resetEditor();
     resultCard.classList.add("on");
     statusEl.innerHTML="<b>Quay xong rồi ạ.</b> Cô xem lại video ở dưới, ưng thì tải về máy.";
     resultCard.scrollIntoView({behavior:"smooth",block:"start"});
@@ -769,11 +859,149 @@
   /* ---------- delete finished video ---------- */
   $("deleteBtn").addEventListener("click",function(){
     resultVideo.pause(); resultVideo.removeAttribute("src"); resultVideo.load();
-    if(resultUrl){ URL.revokeObjectURL(resultUrl); resultUrl=null; }
+    if(editing) cancelEdit=true;
+    if(resultUrl){ URL.revokeObjectURL(resultUrl); }
+    if(origUrl && origUrl!==resultUrl) URL.revokeObjectURL(origUrl);
+    resultUrl=null; origUrl=null;
     chunks=[]; downloadBtn.href="#";
     resultCard.classList.remove("on");
     statusEl.innerHTML="<b>Đã xóa video.</b> Cô bấm BẮT ĐẦU QUAY khi muốn quay bản mới.";
     stage.scrollIntoView({behavior:"smooth",block:"center"});
+  });
+
+  /* ---------- simple editor: trim start/end + background music ---------- */
+  var origUrl=null, origName="", origFmt="", vidDur=0, musicUrl=null, musicName="";
+  var editing=false, cancelEdit=false, previewStop=null;
+  var cutStart=$("cutStart"), cutEnd=$("cutEnd"), musicVol=$("musicVol");
+  function secTxt(x){ return x.toFixed(1).replace(".",",")+" giây"; }
+  function getDuration(v){
+    return new Promise(function(res){
+      function done(){ v.removeEventListener("durationchange",chk); res(isFinite(v.duration)?v.duration:0); }
+      function chk(){ if(isFinite(v.duration)&&v.duration>0){ v.currentTime=0; done(); } }
+      if(v.readyState>=1 && isFinite(v.duration) && v.duration>0) return res(v.duration);
+      v.addEventListener("durationchange",chk);
+      var go=function(){ if(isFinite(v.duration)&&v.duration>0) return done(); v.currentTime=1e7; };
+      if(v.readyState>=1) go(); else v.addEventListener("loadedmetadata",go,{once:true});
+      setTimeout(function(){ done(); },4000);
+    });
+  }
+  function updEditLabels(){
+    var a=+cutStart.value, b=+cutEnd.value;
+    if(vidDur && a+b>vidDur-0.5){ if(this===cutEnd) cutEnd.value=b=Math.max(0,vidDur-0.5-a); else cutStart.value=a=Math.max(0,vidDur-0.5-b); }
+    $("cutStartLab").textContent=secTxt(a); $("cutEndLab").textContent=secTxt(b);
+    $("musicVolLab").textContent=musicVol.value+"%";
+  }
+  cutStart.addEventListener("input",updEditLabels); cutEnd.addEventListener("input",updEditLabels);
+  musicVol.addEventListener("input",updEditLabels);
+  cutStart.addEventListener("change",function(){ if(vidDur){ resultVideo.currentTime=+cutStart.value; } });
+  cutEnd.addEventListener("change",function(){ if(vidDur){ resultVideo.currentTime=Math.max(0,vidDur-(+cutEnd.value)-0.05); } });
+  function resetEditor(){
+    cutStart.value=0; cutEnd.value=0; $("editUndo").hidden=true;
+    $("editProg").classList.remove("on"); $("editBar").style.width="0";
+    $("editMsg").textContent="Kéo thanh để bỏ đoạn thừa, chọn nhạc nếu muốn, rồi bấm Lưu bản đã sửa.";
+    vidDur=0;
+    getDuration(resultVideo).then(function(d){
+      vidDur=d; var m=Math.max(1,Math.floor(d*10)/10);
+      cutStart.max=m; cutEnd.max=m; updEditLabels();
+    });
+  }
+  $("musicInput").addEventListener("change",function(e){
+    var f=e.target.files&&e.target.files[0]; if(!f) return;
+    if(musicUrl) URL.revokeObjectURL(musicUrl);
+    musicUrl=URL.createObjectURL(f); musicName=f.name;
+    $("musicLab").textContent=f.name.replace(/\.[^.]+$/,"").slice(0,28);
+    $("musicClear").hidden=false; $("musicVolRow").hidden=false;
+    e.target.value="";
+  });
+  $("musicClear").addEventListener("click",function(){
+    if(musicUrl) URL.revokeObjectURL(musicUrl); musicUrl=null;
+    $("musicLab").textContent="Chưa có"; $("musicClear").hidden=true; $("musicVolRow").hidden=true;
+  });
+  $("editPreview").addEventListener("click",function(){
+    if(!vidDur||editing) return;
+    var a=+cutStart.value, b=vidDur-(+cutEnd.value);
+    if(previewStop) resultVideo.removeEventListener("timeupdate",previewStop);
+    previewStop=function(){ if(resultVideo.currentTime>=b){ resultVideo.pause(); resultVideo.removeEventListener("timeupdate",previewStop); previewStop=null; } };
+    resultVideo.addEventListener("timeupdate",previewStop);
+    resultVideo.currentTime=a; resultVideo.play().catch(function(){});
+  });
+  $("editUndo").addEventListener("click",function(){
+    if(editing||!origUrl) return;
+    if(resultUrl&&resultUrl!==origUrl) URL.revokeObjectURL(resultUrl);
+    resultUrl=origUrl; resultVideo.src=resultUrl;
+    downloadBtn.href=resultUrl; downloadBtn.setAttribute("download",origName);
+    resultFmt.textContent=origFmt; resetEditor();
+  });
+  function seekTo(v,t){ return new Promise(function(res){ v.addEventListener("seeked",function(){res();},{once:true}); v.currentTime=t; setTimeout(res,3000); }); }
+  $("editExport").addEventListener("click",function(){
+    if(editing||!origUrl) return;
+    if(!vidDur){ $("editMsg").textContent="Video đang tải, cô chờ 1 giây rồi bấm lại nhé."; return; }
+    var a=+cutStart.value, b=vidDur-(+cutEnd.value);
+    if(a<0.05 && +cutEnd.value<0.05 && !musicUrl){ $("editMsg").textContent="Cô chưa cắt hay thêm nhạc gì nên chưa cần lưu ạ."; return; }
+    if(!window.MediaRecorder||!window.AudioContext&&!window.webkitAudioContext){ $("editMsg").textContent="Trình duyệt này chưa sửa video được, cô dùng Chrome nhé."; return; }
+    editing=true; cancelEdit=false; resultVideo.pause();
+    var btns=["editExport","editPreview","editUndo","retakeBtn"]; btns.forEach(function(id){ $(id).disabled=true; });
+    $("editProg").classList.add("on"); $("editBar").style.width="0";
+    $("editMsg").textContent="Đang lưu bản đã sửa, cô giữ màn hình mở nhé…";
+    var src=document.createElement("video"); src.playsInline=true; src.src=origUrl; src.crossOrigin="anonymous";
+    var ec=document.createElement("canvas"); ec.width=canvas.width; ec.height=canvas.height; var ex=ec.getContext("2d");
+    var AC=window.AudioContext||window.webkitAudioContext, ac=new AC();
+    var dest=ac.createMediaStreamDestination();
+    var vNode=ac.createMediaElementSource(src); vNode.connect(dest);
+    var mus=null, mGain=null;
+    if(musicUrl){
+      mus=new Audio(musicUrl); mus.loop=true;
+      var mNode=ac.createMediaElementSource(mus); mGain=ac.createGain();
+      mGain.gain.value=(+musicVol.value)/100; mNode.connect(mGain); mGain.connect(dest);
+    }
+    var picked=pickMime(), stream2=ec.captureStream(30);
+    var tracks=stream2.getVideoTracks().concat(dest.stream.getAudioTracks());
+    var rec2, parts=[];
+    try{ rec2=new MediaRecorder(new MediaStream(tracks), picked&&picked.mime?{mimeType:picked.mime,videoBitsPerSecond:6000000}:undefined); }
+    catch(e){ rec2=new MediaRecorder(new MediaStream(tracks)); }
+    rec2.ondataavailable=function(e){ if(e.data&&e.data.size) parts.push(e.data); };
+    var raf=0;
+    function draw(){
+      if(src.readyState>=2){ ex.drawImage(src,0,0,ec.width,ec.height); }
+      var t=src.currentTime;
+      $("editBar").style.width=Math.min(100,Math.max(0,(t-a)/(b-a)*100)).toFixed(1)+"%";
+      if(mGain && t>b-1.5) mGain.gain.value=(+musicVol.value)/100*Math.max(0,(b-t)/1.5);
+      if(cancelEdit || t>=b || src.ended){ finish(); return; }
+      raf=requestAnimationFrame(draw);
+    }
+    var finished=false;
+    function finish(){
+      if(finished) return; finished=true;
+      cancelAnimationFrame(raf); src.pause(); if(mus) mus.pause();
+      rec2.onstop=function(){
+        stream2.getTracks().forEach(function(t){t.stop();}); ac.close().catch(function(){});
+        editing=false; btns.forEach(function(id){ $(id).disabled=false; });
+        $("editProg").classList.remove("on");
+        if(cancelEdit){ return; }
+        var type=(picked&&picked.mime)||rec2.mimeType||"video/webm";
+        var blob=new Blob(parts,{type:type});
+        if(!blob.size){ $("editMsg").textContent="Chưa lưu được, cô bấm Lưu bản đã sửa lần nữa nhé."; return; }
+        if(resultUrl&&resultUrl!==origUrl) URL.revokeObjectURL(resultUrl);
+        resultUrl=URL.createObjectURL(blob); resultVideo.src=resultUrl;
+        var ext=(picked&&picked.ext)||"webm";
+        downloadBtn.href=resultUrl; downloadBtn.setAttribute("download",origName.replace(/\.[^.]+$/,"")+"-da-sua."+ext);
+        resultFmt.textContent="Bản đã sửa · "+ext.toUpperCase()+" · "+(blob.size/1048576).toFixed(1)+" MB"+(musicUrl?" · có nhạc nền":"");
+        $("editMsg").textContent="Xong rồi ạ! Cô xem lại, ưng thì bấm TẢI VIDEO VỀ MÁY.";
+        $("editUndo").hidden=false;
+        resultVideo.scrollIntoView({behavior:"smooth",block:"center"});
+      };
+      try{ rec2.stop(); }catch(e){ rec2.onstop(); }
+    }
+    src.addEventListener("loadedmetadata",function(){
+      seekTo(src,a).then(function(){
+        if(ac.state==="suspended") ac.resume();
+        rec2.start(250);
+        if(mus){ mus.currentTime=0; mus.play().catch(function(){}); }
+        src.play().then(function(){ raf=requestAnimationFrame(draw); }).catch(function(){
+          $("editMsg").textContent="Chưa phát được video để lưu, cô bấm lại nhé."; cancelEdit=true; finish();
+        });
+      });
+    },{once:true});
   });
 
   parseScript();
