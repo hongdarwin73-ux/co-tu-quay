@@ -275,10 +275,10 @@
         <button type="button" class="btn btn-gold" id="aiBtn">✨ AI VIẾT GIÚP</button>
       </div>
       <p class="amsg" id="aiMsg"></p>
-      <details>
-        <summary>Khóa Gemini riêng (không bắt buộc)</summary>
-        Nếu AI miễn phí báo bận, cô dán khóa lấy miễn phí ở aistudio.google.com vào đây. Khóa chỉ lưu trên máy này.
-        <input type="password" id="geminiKey" placeholder="Dán khóa Gemini" autocomplete="off">
+      <details id="keyBox">
+        <summary>Khóa AI (Gemini, miễn phí) — cài một lần</summary>
+        Mở <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a>, đăng nhập Gmail, bấm <b>Create API key</b>, sao chép rồi dán vào ô dưới. Khóa chỉ lưu trên máy này.
+        <input type="password" id="geminiKey" placeholder="Dán khóa Gemini vào đây" autocomplete="off">
       </details>
     </div>
     <p class="hint">Cô dán hoặc sửa kịch bản vào ô dưới. Chữ sẽ hiện thật to phía trên camera, tô vàng từng câu để cô đọc theo.</p>
@@ -1043,7 +1043,8 @@
   /* ---------- AI writes the script from a topic (+ speak the topic) ---------- */
   var topicInput=$("topicInput"), aiBtn=$("aiBtn"), aiMsg=$("aiMsg"), keyInput=$("geminiKey"), micBtn=$("micBtn");
   try{ keyInput.value=localStorage.getItem("ctq_gemini_key")||""; }catch(e){}
-  keyInput.addEventListener("change",function(){ try{ localStorage.setItem("ctq_gemini_key",keyInput.value.trim()); }catch(e){} });
+  if(!keyInput.value) $("keyBox").open=true;
+  keyInput.addEventListener("input",function(){ try{ localStorage.setItem("ctq_gemini_key",keyInput.value.trim()); }catch(e){} });
   function buildPrompt(topic,sec){
     var words=Math.round(sec*2.3);
     return "Bạn là người viết kịch bản video ngắn tiếng Việt cho một cô giáo lớn tuổi, giọng ấm áp, chân thành, gần gũi. "+
@@ -1056,17 +1057,17 @@
     return String(t||"").replace(/\*\*|__|#+\s?/g,"").replace(/^[\s\-•*]+/gm,"").replace(/\[[^\]]*\]|\([^)]*(cảnh|quay|nhạc)[^)]*\)/gi,"")
       .replace(/^\s*(kịch bản|tiêu đề)[^:\n]*:\s*/gim,"").replace(/\n{2,}/g,"\n").trim();
   }
-  function askGemini(prompt,key){
-    return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(key),{
+  function askGemini(prompt,key,model){
+    model=model||"gemini-flash-latest";
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent?key="+encodeURIComponent(key),{
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
-    }).then(function(r){ if(!r.ok) throw new Error("gemini "+r.status); return r.json(); })
-      .then(function(j){ var c=j&&j.candidates&&j.candidates[0]; return c&&c.content&&c.content.parts.map(function(x){return x.text||"";}).join("")||""; });
-  }
-  function askFree(prompt){
-    var ctl=window.AbortController?new AbortController():null; var to=setTimeout(function(){ if(ctl) ctl.abort(); },60000);
-    return fetch("https://text.pollinations.ai/"+encodeURIComponent(prompt)+"?seed="+Math.floor(Math.random()*1e6),ctl?{signal:ctl.signal}:{})
-      .then(function(r){ clearTimeout(to); if(!r.ok) throw new Error("free "+r.status); return r.text(); });
+    }).then(function(r){
+        if(r.status===404 && model!=="gemini-2.5-flash") return askGemini(prompt,key,"gemini-2.5-flash").then(function(t){ return {direct:t}; });
+        if(!r.ok){ var e=new Error("gemini"); e.status=r.status; throw e; }
+        return r.json();
+      })
+      .then(function(j){ if(j&&j.direct!=null) return j.direct; var c=j&&j.candidates&&j.candidates[0]; return c&&c.content&&c.content.parts.map(function(x){return x.text||"";}).join("")||""; });
   }
   aiBtn.addEventListener("click",function(){
     var topic=topicInput.value.trim();
@@ -1074,14 +1075,18 @@
     if(recording||counting) return;
     var prompt=buildPrompt(topic,+$("lenSelect").value), key=keyInput.value.trim();
     aiBtn.disabled=true; aiBtn.textContent="AI ĐANG VIẾT…"; aiMsg.textContent="Cô chờ khoảng 10–30 giây nhé.";
-    var job=key? askGemini(prompt,key).catch(function(){ return askFree(prompt); }) : askFree(prompt);
+    if(!key){ $("keyBox").open=true; aiMsg.textContent="Cô cài khóa AI miễn phí một lần ở mục ngay dưới đây đã nhé."; keyInput.focus(); aiBtn.disabled=false; aiBtn.textContent="✨ AI VIẾT GIÚP"; return; }
+    var job=askGemini(prompt,key);
     job.then(function(t){
       t=cleanOut(t);
       if(t.length<40) throw new Error("short");
       input.value=t; input.dispatchEvent(new Event("input"));
       aiMsg.textContent="Xong rồi ạ! Cô đọc lại, sửa chỗ nào chưa ưng ngay trong ô bên dưới. Muốn bản khác thì bấm lại.";
-    }).catch(function(){
-      aiMsg.textContent="AI đang bận hoặc mạng yếu, cô bấm lại sau ít phút nhé. Nếu hay bị, cô thêm khóa Gemini ở mục bên dưới.";
+    }).catch(function(e){
+      var st=e&&e.status;
+      aiMsg.textContent= (st===400||st===401||st===403) ? "Khóa AI chưa đúng. Cô sao chép lại khóa ở aistudio.google.com rồi dán vào ô bên dưới nhé."
+        : st===429 ? "Hôm nay cô dùng AI nhiều quá, cô chờ ít phút rồi bấm lại nhé."
+        : "AI đang bận hoặc mạng yếu, cô bấm lại sau ít phút nhé.";
     }).then(function(){ aiBtn.disabled=false; aiBtn.textContent="✨ AI VIẾT GIÚP"; });
   });
   /* microphone: speak the topic */
