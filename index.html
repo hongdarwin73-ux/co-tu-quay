@@ -67,6 +67,23 @@
   .ai details{margin-top:8px;font-size:14.5px;color:var(--muted)}
   .ai details input{width:100%;margin-top:6px}
   @media (prefers-reduced-motion:reduce){.ai .mic.on{animation:none}}
+  .lib{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+  .lib .btn{flex:1 1 140px;padding:12px 10px;font-size:15.5px}
+  .liblist,.planlist,.hooks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+  .liblist li,.planlist li,.hooks li{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-size:15px}
+  .liblist li span,.planlist li span,.hooks li span{flex:1;min-width:0;overflow-wrap:anywhere}
+  .mini{font:inherit;font-size:14px;font-weight:800;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:#F6FAF7;cursor:pointer;min-height:40px}
+  .planlist li.done span{text-decoration:line-through;opacity:.6}
+  .planlist input{width:22px;height:22px}
+  .outbox{white-space:pre-wrap;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:15px;margin-top:10px;display:none}
+  .outbox.on{display:block}
+  .days{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:12px 0 6px}
+  .days i{aspect-ratio:1;border-radius:8px;background:#E7EEE9;display:grid;place-items:center;font-style:normal;font-size:11px;color:#6b7d74}
+  .days i.on{background:var(--emerald);color:#fff;font-weight:800}
+  .days i.today{outline:2px solid var(--gold-d)}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stats div{flex:1 1 90px;background:#F6FAF7;border:1.5px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+  .stats b{display:block;font-size:26px;color:var(--emerald)}
   textarea{
     width:100%;min-height:168px;resize:vertical;border:2px solid var(--line);border-radius:16px;
     padding:16px;font:inherit;font-size:18px;line-height:1.65;color:var(--ink);background:var(--cream)
@@ -293,6 +310,10 @@
         <button type="button" class="btn btn-gold" id="aiBtn">✨ AI VIẾT GIÚP</button>
       </div>
       <p class="amsg" id="aiMsg"></p>
+      <details id="styleBox">
+        <summary>Phong cách riêng của cô (AI sẽ viết theo)</summary>
+        <textarea id="styleInput" rows="3" style="min-height:0;font-size:15px;margin-top:6px" placeholder="Ví dụ: cô là giáo viên về hưu, chia sẻ về sống an vui, khách là phụ nữ trung niên, hay nói câu &quot;thương mình trước đã&quot;…"></textarea>
+      </details>
       <details id="keyBox">
         <summary>Khóa AI (Gemini, miễn phí) — cài một lần</summary>
         Mở <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a>, đăng nhập Gmail, bấm <b>Create API key</b>, sao chép rồi dán vào ô dưới. Khóa chỉ lưu trên máy này.
@@ -302,6 +323,14 @@
     <p class="hint">Cô dán hoặc sửa kịch bản vào ô dưới. Mẹo: để <b>*từ khóa*</b> trong hai dấu sao để nhấn giọng, gõ <b>/</b> ở chỗ cần ngắt nghỉ, gõ <b>[mỉm cười]</b> để nhắc biểu cảm.</p>
     <textarea id="scriptInput" aria-label="Nội dung kịch bản">Có một điều rất nhỏ nhưng đổi thay cả một ngày dài của bạn. Cuộc sống bận rộn khiến ta xem mọi điều tốt đẹp là hiển nhiên. Lòng biết ơn không làm khó khăn biến mất, nhưng giúp ta vững vàng hơn. Hãy viết ra ba điều bạn biết ơn mỗi buổi sáng thức dậy. Thói quen nhỏ này nuôi dưỡng bình yên rất bền lâu. Điều nhỏ bé nào đang làm lòng bạn ấm lại?</textarea>
     <div class="meta"><span id="wordCount"></span><span id="estTime"></span></div>
+    <div class="lib">
+      <button class="btn btn-soft" id="hookBtn" type="button">⚡ 3 câu mở đầu thu hút</button>
+      <button class="btn btn-soft" id="saveScriptBtn" type="button">💾 Lưu kịch bản</button>
+      <button class="btn btn-soft" id="libBtn" type="button">📚 Thư viện</button>
+    </div>
+    <p class="amsg" id="libMsg" style="font-size:14.5px;color:var(--muted);margin:8px 2px 0"></p>
+    <ul class="hooks" id="hookList" hidden></ul>
+    <ul class="liblist" id="libList" hidden></ul>
     <div class="row">
       <div class="seg" role="group" aria-label="Tốc độ chữ chạy">
         <button type="button" data-speed="slow">Chậm</button>
@@ -469,6 +498,28 @@
         <button class="btn btn-soft" id="deleteBtn" type="button" style="flex:1;color:#B3261E">🗑 Xóa video</button>
       </div>
     </div>
+  </section>
+
+  <section class="card" id="growCard" aria-label="Đăng bài và hành trình">
+    <h2><span class="n">★</span>Đăng bài và hành trình của cô</h2>
+    <p class="hint">AI viết sẵn tiêu đề, bài đăng, hashtag theo kịch bản đang có. Lập kế hoạch 30 ngày và theo dõi những ngày cô đã quay.</p>
+    <button class="btn btn-gold" id="postBtn" type="button">📝 VIẾT TIÊU ĐỀ, BÀI ĐĂNG, HASHTAG</button>
+    <div class="outbox" id="postOut"></div>
+    <button class="btn btn-soft" id="copyPost" type="button" style="margin-top:8px" hidden>⧉ Sao chép bài đăng</button>
+    <p class="amsg" id="postMsg" style="font-size:14.5px;color:var(--muted);margin:8px 2px 0"></p>
+
+    <h3 style="margin:20px 0 8px;font-size:18px">🗓 Kế hoạch 30 ngày làm video</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="text" id="planField" placeholder="Lĩnh vực của cô, ví dụ: sống an vui tuổi trung niên" style="flex:2 1 200px;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px">
+      <button class="btn btn-soft" id="planBtn" type="button" style="flex:1 1 140px;padding:12px 10px;font-size:15.5px">✨ AI lập kế hoạch</button>
+    </div>
+    <p class="amsg" id="planMsg" style="font-size:14.5px;color:var(--muted);margin:8px 2px 0"></p>
+    <ul class="planlist" id="planList"></ul>
+
+    <h3 style="margin:20px 0 8px;font-size:18px">🌱 Hành trình thực hành</h3>
+    <div class="stats"><div><b id="stStreak">0</b>ngày liên tiếp</div><div><b id="stDays">0</b>ngày đã quay</div><div><b id="stVideos">0</b>video</div></div>
+    <div class="days" id="dayGrid" aria-label="30 ngày gần nhất"></div>
+    <p class="amsg" style="font-size:14px;color:var(--muted)">Ô xanh là ngày cô đã quay xong video. Chỉ lưu trên máy này.</p>
   </section>
 
   <footer>
@@ -1061,7 +1112,7 @@
     resultVideo.src=resultUrl;
     downloadBtn.href=resultUrl; downloadBtn.setAttribute("download",name);
     resultFmt.textContent="Định dạng "+recExt.toUpperCase()+" · "+(blob.size/1048576).toFixed(1)+" MB · phụ đề và tên thương hiệu đã ghép trong video";
-    origUrl=resultUrl; origName=name; origFmt=resultFmt.textContent; resetEditor();
+    origUrl=resultUrl; origName=name; origFmt=resultFmt.textContent; resetEditor(); journeyLog();
     if($("autoAfter").checked) setTimeout(autoEdit,600);
     resultCard.classList.add("on");
     statusEl.innerHTML="<b>Quay xong rồi ạ.</b> Cô xem lại video ở dưới, ưng thì tải về máy.";
@@ -1288,11 +1339,14 @@
     var words=Math.round(sec*2.3);
     return "Bạn là người viết kịch bản video ngắn tiếng Việt cho một cô giáo lớn tuổi, giọng ấm áp, chân thành, gần gũi. "+
       "Viết kịch bản để cô tự đọc trước camera, chủ đề: \""+topic+"\". Độ dài khoảng "+words+" từ (đọc khoảng "+sec+" giây). "+
+      (styleText()? "Phong cách riêng của cô (bám sát): "+styleText()+". ":"")+
+      "Câu đầu tiên là câu móc đọc trong 3 giây (dưới 12 từ), gây tò mò hoặc chạm nỗi lòng, không chào hỏi. "+
       "Yêu cầu: câu ngắn, dễ đọc, xưng 'cô' và gọi người xem là 'các bạn' hoặc 'bạn'; mở đầu bằng một câu gây chú ý; "+
       "phần giữa có ý chính rõ ràng, ví dụ đời thường; kết bằng một câu hỏi hoặc lời mời bình luận. "+
       "Đánh dấu 3 đến 5 từ khóa cần nhấn giọng bằng hai dấu sao như *từ khóa*; đặt dấu / ở 3 đến 6 chỗ nên ngắt nghỉ; chèn [mỉm cười] một hoặc hai lần ở chỗ hợp. "+
       "Chỉ trả về đúng lời đọc, viết liền thành đoạn văn, không tiêu đề, không gạch đầu dòng, không biểu tượng cảm xúc, không ghi chú cảnh quay nào khác.";
   }
+  function styleText(){ return ($("styleInput").value||"").trim().slice(0,400); }
   function cleanOut(t){
     return String(t||"").replace(/\*\*([^*]+)\*\*/g,"*$1*").replace(/__|#+\s?/g,"").replace(/^[\s\-•]+/gm,"")
       .replace(/\[[^\]]{26,}\]|\([^)]*(cảnh|quay|nhạc)[^)]*\)/gi,"")
@@ -1366,6 +1420,147 @@
     micBtn.classList.add("on"); aiMsg.textContent="Cô nói chủ đề đi ạ… (nói xong tự dừng)";
     try{ rec.start(); }catch(e){ micBtn.classList.remove("on"); rec=null; }
   });
+
+  /* ---------- style, hooks, library, posts, 30-day plan, journey ---------- */
+  function ls(k,v){ try{ if(v===undefined){ var x=localStorage.getItem(k); return x?JSON.parse(x):null; } localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
+  var styleIn=$("styleInput"); styleIn.value=ls("ctq_style")||""; if(styleIn.value) $("styleBox").open=false;
+  styleIn.addEventListener("input",function(){ ls("ctq_style",styleIn.value); });
+  function needKey(msgEl){
+    var k=keyInput.value.trim();
+    if(!k){ $("keyBox").open=true; msgEl.textContent="Cô cài khóa AI ở ô Kịch bản phía trên trước nhé."; return null; }
+    return k;
+  }
+  function busy(btn,on,label){ btn.disabled=on; if(on){ btn.dataset.l=btn.textContent; btn.textContent=label||"AI đang viết…"; } else if(btn.dataset.l) btn.textContent=btn.dataset.l; }
+  function aiFail(msgEl,e){ var st=e&&e.status; msgEl.textContent= st===429?"Khóa đã hết lượt lúc này, cô chờ ít phút nhé.":((st===400&&/key/i.test(e.message||""))||st===403)?"Khóa AI chưa đúng, cô kiểm tra lại nhé.":"AI chưa viết được, cô bấm lại nhé."; }
+  function parseJson(t){ t=String(t).replace(/```(json)?/g,"").trim(); var a=t.indexOf("["), b=t.lastIndexOf("]"); return JSON.parse(t.slice(a,b+1)); }
+  function today(d){ d=d||new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+
+  /* hooks */
+  $("hookBtn").addEventListener("click",function(){
+    var k=needKey($("libMsg")); if(!k) return;
+    var body=cleanText(input.value).slice(0,1500); if(body.length<20){ $("libMsg").textContent="Cô cần có kịch bản trước đã ạ."; return; }
+    busy($("hookBtn"),true);
+    askGemini("Đây là kịch bản video ngắn tiếng Việt: \""+body+"\". "+(styleText()?"Phong cách: "+styleText()+". ":"")+
+      "Viết 3 câu mở đầu khác nhau, mỗi câu dưới 12 từ, đọc trong 3 giây, gây tò mò hoặc chạm cảm xúc, xưng cô, không chào hỏi. Trả về đúng mảng JSON 3 chuỗi.",k)
+    .then(function(t){
+      var arr=parseJson(t); var ul=$("hookList"); ul.innerHTML=""; ul.hidden=false;
+      arr.slice(0,3).forEach(function(h){
+        var li=document.createElement("li"), sp=document.createElement("span"), b=document.createElement("button");
+        sp.textContent=h; b.className="mini"; b.type="button"; b.textContent="Dùng câu này";
+        b.addEventListener("click",function(){
+          var first=(input.value.match(/^[^.!?…]+[.!?…]+/)||[""])[0];
+          var hh=String(h).trim(); if(!/[.!?…]$/.test(hh)) hh+="."; input.value=hh+" "+input.value.slice(first.length).trim();
+          input.dispatchEvent(new Event("input")); ul.hidden=true; $("libMsg").textContent="Đã thay câu mở đầu.";
+        });
+        li.appendChild(sp); li.appendChild(b); ul.appendChild(li);
+      });
+      $("libMsg").textContent="Cô chọn một câu để thay câu mở đầu hiện tại.";
+    }).catch(function(e){ aiFail($("libMsg"),e); }).then(function(){ busy($("hookBtn"),false); });
+  });
+
+  /* script library */
+  function libGet(){ return ls("ctq_lib")||[]; }
+  function libRender(){
+    var ul=$("libList"), L=libGet(); ul.innerHTML="";
+    $("libBtn").textContent="📚 Thư viện ("+L.length+")";
+    if(!L.length){ var e=document.createElement("li"); e.innerHTML="<span>Chưa có kịch bản nào được lưu.</span>"; ul.appendChild(e); return; }
+    L.forEach(function(it,i){
+      var li=document.createElement("li"), sp=document.createElement("span"), u=document.createElement("button"), d=document.createElement("button");
+      sp.textContent=it.d+" · "+cleanText(it.t).split(/\s+/).slice(0,10).join(" ")+"…";
+      u.className="mini"; u.type="button"; u.textContent="Dùng";
+      d.className="mini"; d.type="button"; d.textContent="Xóa"; d.style.color="#B3261E";
+      u.addEventListener("click",function(){ input.value=it.t; input.dispatchEvent(new Event("input")); $("libMsg").textContent="Đã mở kịch bản từ thư viện."; ul.hidden=true; });
+      d.addEventListener("click",function(){ var A=libGet(); A.splice(i,1); ls("ctq_lib",A); libRender(); });
+      li.appendChild(sp); li.appendChild(u); li.appendChild(d); ul.appendChild(li);
+    });
+  }
+  $("saveScriptBtn").addEventListener("click",function(){
+    var t=input.value.trim(); if(!t) return;
+    var L=libGet(); if(L.some(function(x){return x.t===t;})){ $("libMsg").textContent="Kịch bản này đã có trong thư viện."; return; }
+    var d=new Date(); L.unshift({t:t,d:("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)}); ls("ctq_lib",L.slice(0,100));
+    libRender(); $("libMsg").textContent="Đã lưu vào thư viện.";
+  });
+  $("libBtn").addEventListener("click",function(){ var ul=$("libList"); ul.hidden=!ul.hidden; libRender(); });
+  libRender();
+
+  /* title, post, hashtags */
+  $("postBtn").addEventListener("click",function(){
+    var k=needKey($("postMsg")); if(!k) return;
+    var body=cleanText(input.value).slice(0,2000); if(body.length<20){ $("postMsg").textContent="Cô cần có kịch bản ở phần 1 trước đã ạ."; return; }
+    busy($("postBtn"),true);
+    askGemini("Dựa vào kịch bản video ngắn tiếng Việt sau: \""+body+"\". "+(styleText()?"Phong cách: "+styleText()+". ":"")+
+      "Hãy viết, bằng tiếng Việt có dấu, theo đúng mẫu này và không thêm gì khác:\nTIÊU ĐỀ: (3 tiêu đề, mỗi dòng một tiêu đề, dưới 12 từ, gây tò mò)\nBÀI ĐĂNG: (một đoạn 60 đến 100 từ, ấm áp, có câu hỏi cuối bài để mời bình luận)\nHASHTAG: (8 đến 12 hashtag tiếng Việt không dấu và vài hashtag phổ biến, trên một dòng)",k)
+    .then(function(t){
+      t=String(t).replace(/\*\*/g,"").trim(); $("postOut").textContent=t; $("postOut").classList.add("on"); $("copyPost").hidden=false;
+      $("postMsg").textContent="Xong rồi ạ! Cô sửa thêm nếu muốn rồi bấm sao chép.";
+      $("postOut").contentEditable="true";
+    }).catch(function(e){ aiFail($("postMsg"),e); }).then(function(){ busy($("postBtn"),false); });
+  });
+  $("copyPost").addEventListener("click",function(){
+    var t=$("postOut").innerText;
+    (navigator.clipboard&&navigator.clipboard.writeText? navigator.clipboard.writeText(t):Promise.reject()).then(function(){ $("postMsg").textContent="Đã sao chép, cô dán vào Facebook hoặc TikTok nhé."; })
+      .catch(function(){ var r=document.createRange(); r.selectNodeContents($("postOut")); var s2=getSelection(); s2.removeAllRanges(); s2.addRange(r); $("postMsg").textContent="Cô chạm giữ phần chữ đã bôi xanh rồi chọn Sao chép nhé."; });
+  });
+
+  /* 30-day plan */
+  var planField=$("planField"); planField.value=ls("ctq_plan_field")||"";
+  planField.addEventListener("input",function(){ ls("ctq_plan_field",planField.value); });
+  var activePlan=-1;
+  function planRender(){
+    var P=ls("ctq_plan")||[], ul=$("planList"); ul.innerHTML="";
+    P.forEach(function(it,i){
+      var li=document.createElement("li"), cb=document.createElement("input"), sp=document.createElement("span"), u=document.createElement("button");
+      cb.type="checkbox"; cb.checked=!!it.done; cb.setAttribute("aria-label","Đã làm ngày "+(i+1));
+      sp.textContent="Ngày "+(i+1)+": "+it.t; if(it.done) li.classList.add("done");
+      u.className="mini"; u.type="button"; u.textContent="Dùng";
+      cb.addEventListener("change",function(){ var A=ls("ctq_plan")||[]; A[i].done=cb.checked; ls("ctq_plan",A); planRender(); });
+      u.addEventListener("click",function(){ activePlan=i; topicInput.value=it.t; topicInput.scrollIntoView({behavior:"smooth",block:"center"}); aiMsg.textContent="Đã đưa chủ đề ngày "+(i+1)+" vào ô. Cô bấm AI VIẾT GIÚP nhé."; });
+      li.appendChild(cb); li.appendChild(sp); li.appendChild(u); ul.appendChild(li);
+    });
+  }
+  $("planBtn").addEventListener("click",function(){
+    var k=needKey($("planMsg")); if(!k) return;
+    var f=planField.value.trim()||styleText(); if(!f){ $("planMsg").textContent="Cô gõ lĩnh vực của cô vào ô trước nhé."; planField.focus(); return; }
+    if((ls("ctq_plan")||[]).length && !confirmPlan()) return;
+    busy($("planBtn"),true,"AI đang lập…");
+    askGemini("Lập kế hoạch 30 ngày làm video ngắn tiếng Việt cho người làm nội dung về: \""+f+"\". "+(styleText()?"Phong cách: "+styleText()+". ":"")+
+      "Mỗi ngày một chủ đề cụ thể, dưới 14 từ, đa dạng (chia sẻ, mẹo, câu chuyện, hỏi đáp, sai lầm thường gặp), sắp xếp từ dễ đến sâu. Trả về đúng mảng JSON 30 chuỗi.",k)
+    .then(function(t){
+      var arr=parseJson(t).slice(0,30).map(function(x){ return {t:String(x).trim(),done:false}; });
+      if(arr.length<10) throw new Error("short");
+      ls("ctq_plan",arr); planRender(); $("planMsg").textContent="Xong rồi ạ! Mỗi ngày cô bấm Dùng để AI viết kịch bản cho chủ đề đó.";
+    }).catch(function(e){ aiFail($("planMsg"),e); }).then(function(){ busy($("planBtn"),false); });
+  });
+  var planConfirmAt=0;
+  function confirmPlan(){
+    if(Date.now()-planConfirmAt<8000) return true;
+    planConfirmAt=Date.now(); $("planMsg").textContent="Cô đã có kế hoạch rồi. Bấm lại nút lần nữa nếu muốn lập kế hoạch mới thay thế.";
+    return false;
+  }
+  planRender();
+
+  /* journey: days with a finished video */
+  function journeyLog(){
+    var J=ls("ctq_days")||{}, k=today(); J[k]=(J[k]||0)+1; ls("ctq_days",J);
+    if(activePlan>=0){ var A=ls("ctq_plan")||[]; if(A[activePlan]){ A[activePlan].done=true; ls("ctq_plan",A); planRender(); } }
+    journeyRender();
+  }
+  function journeyRender(){
+    var J=ls("ctq_days")||{}, g=$("dayGrid"); g.innerHTML="";
+    var total=0, days=0; Object.keys(J).forEach(function(k){ total+=J[k]; days++; });
+    var streak=0, d=new Date(); if(!J[today(d)]) d.setDate(d.getDate()-1);
+    while(J[today(d)]){ streak++; d.setDate(d.getDate()-1); }
+    $("stStreak").textContent=streak; $("stDays").textContent=days; $("stVideos").textContent=total;
+    var start=new Date(); start.setDate(start.getDate()-29);
+    for(var i=0;i<30;i++){
+      var c=new Date(start); c.setDate(start.getDate()+i);
+      var el=document.createElement("i"); el.textContent=c.getDate();
+      if(J[today(c)]) el.classList.add("on"); if(i===29) el.classList.add("today");
+      el.title=today(c)+(J[today(c)]?": "+J[today(c)]+" video":"");
+      g.appendChild(el);
+    }
+  }
+  journeyRender();
 
   parseScript();
 })();
