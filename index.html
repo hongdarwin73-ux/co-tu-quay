@@ -508,12 +508,14 @@
     var ws=sentence.split(/\s+/).filter(Boolean), size=6, n=Math.max(1,Math.ceil(ws.length/size));
     var idx=Math.min(n-1, Math.floor(within*n)), p=Math.min(1,Math.max(0,within*n-idx));
     var words=ws.slice(idx*size, idx*size+size);
-    var REVEAL=0.6, FADE=0.18;
-    var out=p>1-FADE? (1-p)/FADE : 1;
-    return {key:idx+"|"+words.join(" "), words:words, alpha:function(i){
-      var a=Math.min(1,Math.max(0,(p/REVEAL)*words.length-i));
-      return a*out;
-    }};
+    var REVEAL=0.55, FADE=0.22;
+    var e=p>1-FADE? (p-(1-FADE))/FADE : 0;           /* 0..1 while leaving */
+    var ease=function(x){ return 1-Math.pow(1-x,3); };
+    return {key:idx+"|"+words.join(" "), words:words,
+      alpha:function(i){ var a=Math.min(1,Math.max(0,(p/REVEAL)*words.length-i)); return ease(a)*(1-e); },
+      /* rise: each word comes up from below; then the whole line floats up and fades away */
+      rise:function(i){ var a=Math.min(1,Math.max(0,(p/REVEAL)*words.length-i)); return (1-ease(a)) - ease(e)*1.1; }
+    };
   }
   var subKey="";
   function renderDomSubtitle(sentence, within){
@@ -528,9 +530,8 @@
       });
     }
     subtitleText.querySelectorAll(".sw").forEach(function(sp,i){
-      var a=an.alpha(i);
-      sp.style.opacity=a.toFixed(3);
-      sp.style.transform="translateY("+((1-Math.min(1,a*1.5))*8).toFixed(1)+"px)";
+      sp.style.opacity=an.alpha(i).toFixed(3);
+      sp.style.transform="translateY("+(an.rise(i)*22).toFixed(1)+"px)";
     });
   }
   function highlightAt(t){
@@ -780,9 +781,8 @@
       lines.forEach(function(line){
         var lw=line.split(" "), x=(W-ctx.measureText(line).width)/2;
         lw.forEach(function(w){
-          var a=an.alpha(wi++), ww=ctx.measureText(w).width;
+          var a=an.alpha(wi), ww=ctx.measureText(w).width, dy=an.rise(wi)*44; wi++;
           if(a>0.01){
-            var dy=(1-Math.min(1,a*1.5))*14;
             ctx.globalAlpha=a;
             ctx.lineWidth=9; ctx.strokeStyle="rgba(0,0,0,0.72)"; ctx.strokeText(w,x,y+dy);
             ctx.fillStyle="#FFFFFF"; ctx.fillText(w,x,y+dy);
