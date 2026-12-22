@@ -188,6 +188,10 @@
   .stage.land{aspect-ratio:16/9;width:min(100%,640px)}
   .stage .logo{position:absolute;top:12px;right:12px;width:15%;aspect-ratio:1;border-radius:50%;object-fit:cover;z-index:3;border:2px solid var(--gold);background:#fff;display:none}
   .stage .logo.on{display:block}
+  .bsl{display:grid;gap:10px;margin-top:10px}
+  .bsl label{display:grid;grid-template-columns:1fr auto;font-weight:700;font-size:15px;gap:4px}
+  .bsl label b{color:var(--emerald)}
+  .bsl input{grid-column:1/-1;width:100%;height:30px;accent-color:#D9466A}
   .brandset{display:grid;gap:10px;margin-top:14px}
   .brandset input[type=text]{font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px}
   .brandset .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -412,6 +416,16 @@
         <button type="button" data-beauty="1" class="on">Nhẹ</button>
         <button type="button" data-beauty="2">Đẹp</button>
       </div>
+      <details class="bset" id="beautySet" style="margin-top:10px">
+        <summary style="cursor:pointer;font-weight:800">Tùy chỉnh: mịn da, môi đỏ, má hồng, sáng da</summary>
+        <div class="bsl">
+          <label>Mịn da <b id="v_smooth"></b><input type="range" id="b_smooth" min="0" max="100" step="5"></label>
+          <label>Môi đỏ <b id="v_lips"></b><input type="range" id="b_lips" min="0" max="100" step="5"></label>
+          <label>Má hồng <b id="v_blush"></b><input type="range" id="b_blush" min="0" max="100" step="5"></label>
+          <label>Sáng da <b id="v_bright"></b><input type="range" id="b_bright" min="0" max="100" step="5"></label>
+        </div>
+      </details>
+      <p class="amsg" id="faceMsg" style="font-size:14px;color:var(--muted);margin:6px 2px 0"></p>
       <span class="lab" style="margin-top:14px">Giọng nói</span>
       <div class="seg voice-seg" role="group" aria-label="Giọng nói" id="voiceSegAnchor">
         <button type="button" data-voice="0">Tự nhiên</button>
@@ -738,7 +752,7 @@
       openBtn.classList.add("hidden");
       recBtn.classList.remove("hidden");
       statusEl.innerHTML="<b>Camera đã mở.</b> Cô chỉnh điện thoại ngang tầm mắt, nhìn chữ vàng ở trên rồi bấm BẮT ĐẦU QUAY.";
-      applyHardwareZoom(); setupVad();
+      applyHardwareZoom(); setupVad(); fitPreview(); if(needFace()) loadFace();
       startDrawLoop();
       stage.scrollIntoView({behavior:"smooth",block:"center"});
     }).catch(function(err){
@@ -791,33 +805,122 @@
         c.fillStyle="rgba(4,40,31,.35)"; c.fillRect(0,0,W,H);
       }
       var dw=vw*scale, dh=vh*scale, dx=(W-dw)/2, dy=(H-dh)/2;
+      if(beautyOn() && FILTER_OK){ c.filter="contrast(1.06) saturate(1.08)"; }
       c.drawImage(cam,dx,dy,dw,dh);
-      if(beauty>0){
-        /* soft skin: a small (blurred) copy laid over the picture, then a warm light glow */
-        var B=BEAUTY[beauty];
-        var sw=Math.max(16,Math.round(vw/B.div)), sh=Math.max(16,Math.round(vh/B.div));
-        if(softC.width!==sw||softC.height!==sh){ softC.width=sw; softC.height=sh; }
-        sctx.drawImage(cam,0,0,sw,sh);
-        c.imageSmoothingEnabled=true;
-        c.globalAlpha=B.soft; c.drawImage(softC,dx,dy,dw,dh);
-        c.globalAlpha=1;
-        c.globalCompositeOperation="screen";
-        c.fillStyle="rgba(255,236,228,"+B.glow+")"; c.fillRect(dx,dy,dw,dh);
-        c.globalCompositeOperation="soft-light";
-        c.fillStyle="rgba(255,190,170,"+B.warm+")"; c.fillRect(dx,dy,dw,dh);
-        c.globalCompositeOperation="source-over";
-      }
+      c.filter="none";
+      if(beautyOn()) applyBeauty(c,dx,dy,dw,dh,vw,vh);
     }
     c.restore();
   }
-  var beauty=1, BEAUTY={1:{div:5,soft:.32,glow:.07,warm:.18},2:{div:6,soft:.5,glow:.12,warm:.28}};
-  var softC=document.createElement("canvas"), sctx=softC.getContext("2d");
-  document.querySelectorAll(".beauty-seg button").forEach(function(b){
-    b.addEventListener("click",function(){
-      document.querySelectorAll(".beauty-seg button").forEach(function(x){x.classList.remove("on");});
-      b.classList.add("on"); beauty=+b.dataset.beauty;
+  /* ---------- beauty: face-aware skin smoothing, red lips, pink cheeks, brighter skin ---------- */
+  var FILTER_OK=(function(){ try{ var t=document.createElement("canvas").getContext("2d"); t.filter="blur(1px)"; return t.filter==="blur(1px)"; }catch(e){ return false; } })();
+  var PRESETS={0:{smooth:0,lips:0,blush:0,bright:0},1:{smooth:45,lips:30,blush:25,bright:35},2:{smooth:75,lips:55,blush:45,bright:55}};
+  var bs=(function(){ try{ var x=JSON.parse(localStorage.getItem("ctq_beauty")||"null"); if(x&&typeof x.smooth==="number") return x; }catch(e){} return Object.assign({},PRESETS[1]); })();
+  var beauty=1;
+  function beautyOn(){ return bs.smooth>0||bs.lips>0||bs.blush>0||bs.bright>0; }
+  function needFace(){ return bs.smooth>0||bs.lips>0||bs.blush>0; }
+  function syncSliders(){
+    ["smooth","lips","blush","bright"].forEach(function(k){ $("b_"+k).value=bs[k]; $("v_"+k).textContent=bs[k]+"%"; });
+    try{ localStorage.setItem("ctq_beauty",JSON.stringify(bs)); }catch(e){}
+    document.querySelectorAll(".beauty-seg button").forEach(function(x){
+      var P=PRESETS[x.dataset.beauty]; x.classList.toggle("on", P.smooth===bs.smooth&&P.lips===bs.lips&&P.blush===bs.blush&&P.bright===bs.bright);
     });
+    if(needFace()&&stream) loadFace();
+  }
+  ["smooth","lips","blush","bright"].forEach(function(k){
+    $("b_"+k).addEventListener("input",function(){ bs[k]=+this.value; syncSliders(); });
   });
+  document.querySelectorAll(".beauty-seg button").forEach(function(b){
+    b.addEventListener("click",function(){ bs=Object.assign({},PRESETS[b.dataset.beauty]); syncSliders(); });
+  });
+  syncSliders();
+
+  var softC=document.createElement("canvas"), sctx=softC.getContext("2d");
+  var maskC=document.createElement("canvas"), mctx=maskC.getContext("2d");
+  var landmarker=null, faceLoading=false, faceLm=null, faceAt=0, lastDet=0;
+  var OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+  var LIPS_O=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185];
+  var LIPS_I=[78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191];
+  var EYE_L=[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246];
+  var EYE_R=[263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466];
+  var BROW_L=[70,63,105,66,107,55,65,52,53,46], BROW_R=[300,293,334,296,336,285,295,282,283,276];
+  function loadFace(){
+    if(landmarker||faceLoading) return; faceLoading=true;
+    $("faceMsg").textContent="Đang tải bộ làm đẹp theo khuôn mặt (lần đầu hơi lâu)…";
+    import("./mp/vision_bundle.mjs").then(function(V){
+      return V.FilesetResolver.forVisionTasks("./mp/wasm").then(function(fs){
+        var opt=function(d){ return {baseOptions:{modelAssetPath:"./mp/face_landmarker.task",delegate:d},runningMode:"VIDEO",numFaces:1}; };
+        return V.FaceLandmarker.createFromOptions(fs,opt("GPU")).catch(function(){ return V.FaceLandmarker.createFromOptions(fs,opt("CPU")); });
+      });
+    }).then(function(fl){ landmarker=fl; $("faceMsg").textContent="Đã bật làm đẹp theo khuôn mặt."; setTimeout(function(){ $("faceMsg").textContent=""; },3000); })
+      .catch(function(){ $("faceMsg").textContent="Máy này chưa dò được khuôn mặt, app làm mịn nhẹ cả khung hình thay thế."; })
+      .then(function(){ faceLoading=false; });
+  }
+  function detectFace(){
+    if(!landmarker||!needFace()||cam.readyState<2) return;
+    var now=performance.now(); if(now-lastDet<70) return; lastDet=now;
+    try{ var r=landmarker.detectForVideo(cam,now); var f=r&&r.faceLandmarks&&r.faceLandmarks[0]; if(f){ faceLm=f; faceAt=now; } }catch(e){}
+  }
+  function path(ctx2,idx,X,Y,grow){
+    var cx=0,cy=0; if(grow){ idx.forEach(function(k){ cx+=faceLm[k].x; cy+=faceLm[k].y; }); cx/=idx.length; cy/=idx.length; }
+    idx.forEach(function(k,n){ var q=faceLm[k], x=q.x, y=q.y; if(grow){ x=cx+(x-cx)*grow; y=cy+(y-cy)*grow; }
+      if(n) ctx2.lineTo(X(x),Y(y)); else ctx2.moveTo(X(x),Y(y)); }); ctx2.closePath(); }
+  function applyBeauty(c,dx,dy,dw,dh,vw,vh){
+    var face=faceLm && performance.now()-faceAt<700;
+    /* 1. smooth skin only inside the face (eyes, brows, lips, hair stay sharp) */
+    if(bs.smooth>0){
+      var div=4+Math.round(bs.smooth/25), sw=Math.max(16,Math.round(vw/div)), sh=Math.max(16,Math.round(vh/div));
+      if(softC.width!==sw||softC.height!==sh){ softC.width=sw; softC.height=sh; maskC.width=sw; maskC.height=sh; }
+      sctx.drawImage(cam,0,0,sw,sh);
+      c.imageSmoothingEnabled=true;
+      if(face){
+        var X=function(x){return x*sw;}, Y=function(y){return y*sh;};
+        mctx.globalCompositeOperation="source-over"; mctx.clearRect(0,0,sw,sh);
+        if(FILTER_OK) mctx.filter="blur("+Math.max(1,sw/90).toFixed(1)+"px)";
+        mctx.fillStyle="#fff"; mctx.beginPath(); path(mctx,OVAL,X,Y); mctx.fill();
+        mctx.globalCompositeOperation="destination-out";
+        [[EYE_L,1.6],[EYE_R,1.6],[BROW_L,1.25],[BROW_R,1.25],[LIPS_O,1.12]].forEach(function(a){ mctx.beginPath(); path(mctx,a[0],X,Y,a[1]); mctx.fill(); });
+        mctx.filter="none";
+        mctx.globalCompositeOperation="source-in"; mctx.drawImage(softC,0,0);
+        mctx.globalCompositeOperation="source-over";
+        c.globalAlpha=0.25+0.6*bs.smooth/100; c.drawImage(maskC,dx,dy,dw,dh); c.globalAlpha=1;
+      }else{
+        c.globalAlpha=0.3*bs.smooth/100; c.drawImage(softC,dx,dy,dw,dh); c.globalAlpha=1;
+      }
+    }
+    if(face){
+      var PX=function(x){return dx+x*dw;}, PY=function(y){return dy+y*dh;};
+      var fw=Math.abs(PX(faceLm[454].x)-PX(faceLm[234].x));
+      /* 2. pink cheeks */
+      if(bs.blush>0){
+        [205,425].forEach(function(k){
+          var cx=PX(faceLm[k].x), cy=PY(faceLm[k].y), r=fw*0.16;
+          var g=c.createRadialGradient(cx,cy,0,cx,cy,r);
+          g.addColorStop(0,"rgba(255,92,122,"+(0.5*bs.blush/100)+")"); g.addColorStop(1,"rgba(255,92,122,0)");
+          c.globalCompositeOperation="soft-light"; c.fillStyle=g; c.fillRect(cx-r,cy-r,2*r,2*r);
+          var g2=c.createRadialGradient(cx,cy,0,cx,cy,r);
+          g2.addColorStop(0,"rgba(255,110,140,"+(0.16*bs.blush/100)+")"); g2.addColorStop(1,"rgba(255,110,140,0)");
+          c.globalCompositeOperation="source-over"; c.fillStyle=g2; c.fillRect(cx-r,cy-r,2*r,2*r);
+        });
+      }
+      /* 3. red lips */
+      if(bs.lips>0){
+        c.save();
+        if(FILTER_OK) c.filter="blur("+Math.max(1,fw/160).toFixed(1)+"px)";
+        c.beginPath(); path(c,LIPS_O,PX,PY); path(c,LIPS_I,PX,PY);
+        c.globalCompositeOperation="soft-light"; c.fillStyle="rgba(214,20,58,"+(0.85*bs.lips/100)+")"; c.fill("evenodd");
+        c.globalCompositeOperation="multiply"; c.fillStyle="rgba(235,90,110,"+(0.35*bs.lips/100)+")"; c.fill("evenodd");
+        c.restore();
+      }
+    }
+    /* 4. brighter, warmer skin tone */
+    if(bs.bright>0){
+      var b=bs.bright/100;
+      c.globalCompositeOperation="screen"; c.fillStyle="rgba(255,236,228,"+(0.14*b)+")"; c.fillRect(dx,dy,dw,dh);
+      c.globalCompositeOperation="soft-light"; c.fillStyle="rgba(255,190,170,"+(0.32*b)+")"; c.fillRect(dx,dy,dw,dh);
+    }
+    c.globalCompositeOperation="source-over";
+  }
   /* voice: warm, clear and sweet (EQ + gentle compressor + small room) */
   var voiceMode=1, voiceCtx=null;
   var VOICE={1:{low:4, mud:-2, pres:2.5, air:2.5, wet:.10}, 2:{low:2.5, mud:-2.5, pres:3.5, air:4.5, wet:.14}};
@@ -917,7 +1020,7 @@
       b.classList.add("on");
       var land=b.dataset.fmt==="h";
       canvas.width=land?1920:1080; canvas.height=land?1080:1920;
-      prevCanvas.width=land?640:360; prevCanvas.height=land?360:640;
+      prevCanvas.width=land?640:360; prevCanvas.height=land?360:640; stage.classList.toggle("land",land); fitPreview();
       stage.classList.toggle("land",land);
     });
   });
@@ -937,7 +1040,15 @@
       b.classList.add("on"); frameMode=b.dataset.frame; applyHardwareZoom();
     });
   });
+  function fitPreview(){
+    var land=stage.classList.contains("land"), dpr=Math.min(3,window.devicePixelRatio||1);
+    var w=Math.min(land?1280:720, Math.round((stage.clientWidth||360)*dpr));
+    var pw=w, ph=Math.round(land? w*9/16 : w*16/9);
+    if(prevCanvas.width!==pw||prevCanvas.height!==ph){ prevCanvas.width=pw; prevCanvas.height=ph; }
+  }
+  window.addEventListener("resize",fitPreview);
   function drawFrame(){
+    detectFace();
     var W=canvas.width,H=canvas.height;
     drawCam(pctx,prevCanvas.width,prevCanvas.height,true); /* preview: mirrored like a mirror */
     drawCam(ctx,W,H,false); /* recorded video: not mirrored */
