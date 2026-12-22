@@ -129,6 +129,15 @@
     font-size:27px;line-height:1.5;font-weight:700;color:#fff
   }
   #scriptView .sent{opacity:.42;transition:opacity .25s,background .25s;border-radius:10px;padding:1px 5px}
+  #scriptView .kw{color:#FFC440;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+  #scriptView .br{color:#7FD3B0;font-weight:900;margin:0 4px}
+  #scriptView .cue{display:inline-block;font-size:.6em;vertical-align:middle;background:#F6D77B;color:#04382C;border-radius:99px;padding:2px 10px;margin:0 4px;font-weight:800}
+  .vfollow{display:flex;align-items:center;gap:8px;font-size:14.5px;color:#D9EFE2;margin:8px 4px 0;flex-wrap:wrap}
+  .vfollow input{width:20px;height:20px}
+  .vfollow .vstate{margin-left:auto;font-weight:800;color:#F6D77B}
+  .recopts{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;justify-content:center}
+  .recopts select{font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line)}
+  .pairbtn{display:flex;gap:10px}.pairbtn .btn{flex:1}
   #scriptView .sent.done{opacity:.12;transition:opacity 1.2s}
   #scriptView .sent.now{opacity:1;background:rgba(246,215,123,.24);box-shadow:inset 0 0 0 1.5px rgba(246,215,123,.8);color:#FFF6D8}
   .prompter .tools{display:flex;gap:10px;padding:0 16px 16px}
@@ -281,7 +290,7 @@
         <input type="password" id="geminiKey" placeholder="Dán khóa Gemini vào đây" autocomplete="off">
       </details>
     </div>
-    <p class="hint">Cô dán hoặc sửa kịch bản vào ô dưới. Chữ sẽ hiện thật to phía trên camera, tô vàng từng câu để cô đọc theo.</p>
+    <p class="hint">Cô dán hoặc sửa kịch bản vào ô dưới. Mẹo: để <b>*từ khóa*</b> trong hai dấu sao để nhấn giọng, gõ <b>/</b> ở chỗ cần ngắt nghỉ, gõ <b>[mỉm cười]</b> để nhắc biểu cảm.</p>
     <textarea id="scriptInput" aria-label="Nội dung kịch bản">Có một điều rất nhỏ nhưng đổi thay cả một ngày dài của bạn. Cuộc sống bận rộn khiến ta xem mọi điều tốt đẹp là hiển nhiên. Lòng biết ơn không làm khó khăn biến mất, nhưng giúp ta vững vàng hơn. Hãy viết ra ba điều bạn biết ơn mỗi buổi sáng thức dậy. Thói quen nhỏ này nuôi dưỡng bình yên rất bền lâu. Điều nhỏ bé nào đang làm lòng bạn ấm lại?</textarea>
     <div class="meta"><span id="wordCount"></span><span id="estTime"></span></div>
     <div class="row">
@@ -325,6 +334,7 @@
       <button type="button" id="readToggle">▶ Đọc thử chữ chạy</button>
       <button type="button" id="readRestart">↺ Đọc lại từ đầu</button>
     </div>
+    <label class="vfollow"><input type="checkbox" id="followVoice" checked> Chữ chạy theo giọng cô (cô ngừng nói thì chữ dừng)<span class="vstate" id="vState"></span></label>
   </section>
 
   <!-- stage -->
@@ -371,7 +381,17 @@
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#fff"/></svg>
         BẮT ĐẦU QUAY
       </button>
-      <button class="btn btn-stop hidden" id="stopBtn" type="button">■ &nbsp;DỪNG QUAY</button>
+      <div class="recopts" id="recOpts">Đếm ngược
+        <select id="cdSelect" aria-label="Đếm ngược trước khi quay"><option value="3" selected>3 giây</option><option value="5">5 giây</option></select>
+      </div>
+      <div class="pairbtn hidden" id="pauseRow">
+        <button class="btn btn-soft" id="pauseRecBtn" type="button">❚❚ TẠM DỪNG</button>
+        <button class="btn btn-stop" id="stopBtn" type="button">■ DỪNG QUAY</button>
+      </div>
+      <div class="pairbtn hidden" id="resumeRow">
+        <button class="btn btn-soft" id="backSentBtn" type="button">↶ Đọc lại câu này</button>
+        <button class="btn btn-rec" id="resumeRecBtn" type="button">● QUAY TIẾP</button>
+      </div>
     </div>
     <p class="status" id="status">Cô mở camera trước nhé. Khi quay, chữ vàng sẽ tự chạy — cô chỉ cần đọc theo.</p>
   </div>
@@ -458,16 +478,29 @@
   function parseScript(){
     var text=input.value.replace(/\s+/g," ").trim();
     var parts=text.match(/[^.!?…]+[.!?…]+["”']?|[^.!?…]+$/g)||[];
-    sentences=parts.map(function(s){return s.trim();}).filter(Boolean);
-    if(!sentences.length) sentences=["Cô dán kịch bản vào ô ở trên nhé."];
+    rawSentences=parts.map(function(s){return s.trim();}).filter(function(s){ return cleanText(s).length>0; });
+    if(!rawSentences.length) rawSentences=["Cô dán kịch bản vào ô ở trên nhé."];
+    sentences=rawSentences.map(cleanText);
+    keywords={};
+    rawSentences.forEach(function(r){ (r.match(/\*([^*]+)\*/g)||[]).forEach(function(k){ k.replace(/\*/g,"").split(/\s+/).forEach(function(w){ var n=normWord(w); if(n) keywords[n]=1; }); }); });
     computeDurations();
     renderScript();
     updateMeta();
   }
+  var rawSentences=[], keywords={};
+  function cleanText(r){ return r.replace(/\[[^\]]*\]/g," ").replace(/\*/g,"").replace(/\s\/+\s|^\/+\s|\s\/+$/g," ").replace(/\s+/g," ").trim(); }
+  function normWord(w){ return String(w).toLowerCase().replace(/[^0-9a-zà-ỹđ]/gi,""); }
+  function isKw(w){ return !!keywords[normWord(w)]; }
+  function esc(x){ return String(x).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function markup(r){
+    return esc(r).replace(/\*([^*]+)\*/g,'<b class="kw">$1</b>')
+      .replace(/\[([^\]]*)\]/g,function(m,x){ return '<span class="cue">'+(/cười/i.test(x)?"🙂 ":"✦ ")+x+'</span>'; })
+      .replace(/(^|\s)\/+(?=\s|$)/g,'$1<span class="br" title="ngắt nghỉ">‖</span>');
+  }
   function words(s){ return s.split(/\s+/).filter(Boolean).length; }
   function computeDurations(){
     var wps=SPEEDS[speed];
-    durations=sentences.map(function(s){ return Math.max(2.2, words(s)/wps); });
+    durations=sentences.map(function(s,i){ var pauses=((rawSentences[i]||"").match(/(^|\s)\/+(?=\s|$)/g)||[]).length; return Math.max(2.2, words(s)/wps+pauses*0.45); });
     totalDur=durations.reduce(function(a,b){return a+b;},0);
   }
   function renderScript(){
@@ -475,22 +508,27 @@
     view.innerHTML="";
     sentences.forEach(function(s,i){
       var sp=document.createElement("span");
-      sp.className="sent"; sp.textContent=s; sp.dataset.i=i;
+      sp.className="sent"; sp.innerHTML=markup(rawSentences[i]||s); sp.dataset.i=i;
       view.appendChild(sp);
       view.appendChild(document.createTextNode(" "));
     });
     highlightAt(currentElapsed());
   }
   function updateMeta(){
-    var w=words(input.value);
+    var w=sentences.reduce(function(a,x){return a+words(x);},0);
     $("wordCount").textContent=w+" từ · "+sentences.length+" câu";
     $("estTime").textContent="Đọc khoảng "+Math.round(totalDur)+" giây";
   }
 
   /* ---------- teleprompter engine ---------- */
-  function currentElapsed(){
-    if(playing) return Math.min(totalDur,(performance.now()-playStart)/1000+playOffset);
-    return playOffset;
+  var lastTs=0;
+  function currentElapsed(){ return Math.min(totalDur,playOffset); }
+  function advanceClock(){
+    var now=performance.now(), dt=Math.min(0.25,(now-lastTs)/1000); lastTs=now;
+    var go=true;
+    if(followOn()){ go=voiceActive(); }
+    if(go) playOffset=Math.min(totalDur,playOffset+dt);
+    $("vState").textContent= !followOn()? "" : (go? "🎙 đang nghe cô đọc" : "⏸ chờ cô nói");
   }
   function locate(t){
     var acc=0;
@@ -533,6 +571,7 @@
       });
     }
     subtitleText.querySelectorAll(".sw").forEach(function(sp,i){
+      sp.style.color=isKw(an.words[i])?"#FFC440":"";
       sp.style.opacity=an.alpha(i).toFixed(3);
       sp.style.transform="translateY("+(an.rise(i)*22).toFixed(1)+"px)";
     });
@@ -557,6 +596,7 @@
     return loc;
   }
   function tick(){
+    advanceClock();
     var t=currentElapsed();
     highlightAt(t);
     if(t>=totalDur){ pauseReading(true); return; }
@@ -565,13 +605,12 @@
   function startReading(fromStart){
     if(fromStart) playOffset=0;
     if(playOffset>=totalDur) playOffset=0;
-    playing=true; playStart=performance.now();
+    playing=true; playStart=performance.now(); lastTs=performance.now();
     $("readToggle").textContent="❚❚ Tạm dừng chữ";
     cancelAnimationFrame(rafId); rafId=requestAnimationFrame(tick);
   }
   function pauseReading(finished){
-    if(playing) playOffset=currentElapsed();
-    playing=false; cancelAnimationFrame(rafId);
+    playing=false; cancelAnimationFrame(rafId); $("vState").textContent="";
     $("readToggle").textContent= finished? "▶ Đọc lại chữ chạy" : "▶ Đọc thử chữ chạy";
     highlightAt(playOffset);
   }
@@ -621,7 +660,7 @@
       openBtn.classList.add("hidden");
       recBtn.classList.remove("hidden");
       statusEl.innerHTML="<b>Camera đã mở.</b> Cô chỉnh điện thoại ngang tầm mắt, nhìn chữ vàng ở trên rồi bấm BẮT ĐẦU QUAY.";
-      applyHardwareZoom();
+      applyHardwareZoom(); setupVad();
       startDrawLoop();
       stage.scrollIntoView({behavior:"smooth",block:"center"});
     }).catch(function(err){
@@ -737,6 +776,28 @@
       return dest.stream.getAudioTracks();
     }catch(e){ return raw; }
   }
+  /* voice activity: is the speaker talking right now? */
+  var vadAn=null, vadBuf=null, vadNoise=0.01, vadLastVoice=0, vadCtx=null;
+  function setupVad(){
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext; if(!AC||!stream||!stream.getAudioTracks().length) return;
+      vadCtx=new AC(); var src=vadCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+      var hp=vadCtx.createBiquadFilter(); hp.type="bandpass"; hp.frequency.value=900; hp.Q.value=0.6;
+      vadAn=vadCtx.createAnalyser(); vadAn.fftSize=1024; vadBuf=new Float32Array(vadAn.fftSize);
+      src.connect(hp); hp.connect(vadAn);
+      if(vadCtx.state==="suspended") vadCtx.resume();
+    }catch(e){ vadAn=null; }
+  }
+  function followOn(){ return $("followVoice").checked && !!vadAn; }
+  function voiceActive(){
+    if(!vadAn) return true;
+    vadAn.getFloatTimeDomainData(vadBuf);
+    var sum=0; for(var i=0;i<vadBuf.length;i++) sum+=vadBuf[i]*vadBuf[i];
+    var rms=Math.sqrt(sum/vadBuf.length), now=performance.now();
+    if(rms<vadNoise) vadNoise=vadNoise*0.9+rms*0.1; else vadNoise=Math.min(0.05,vadNoise*1.002+0.000002);
+    if(rms>Math.max(vadNoise*2.8,0.006)) vadLastVoice=now;
+    return now-vadLastVoice<450;
+  }
   function applyHardwareZoom(){
     try{
       var tr=stream&&stream.getVideoTracks()[0];
@@ -789,7 +850,7 @@
           if(a>0.01){
             ctx.globalAlpha=a;
             ctx.lineWidth=9*S; ctx.strokeStyle="rgba(0,0,0,0.72)"; ctx.strokeText(w,x,y+dy);
-            ctx.fillStyle="#FFFFFF"; ctx.fillText(w,x,y+dy);
+            ctx.fillStyle=isKw(w)?"#FFC440":"#FFFFFF"; ctx.fillText(w,x,y+dy);
             ctx.globalAlpha=1;
           }
           x+=ww+space;
@@ -829,14 +890,46 @@
       showError("Trình duyệt này chưa quay trực tiếp được. Cô mở link bằng Chrome (Android) hoặc Safari (iPhone) nhé.", "NotSupportedError");
       return;
     }
-    counting=true; recBtn.classList.add("hidden");
+    recBtn.classList.add("hidden"); $("recOpts").classList.add("hidden");
     statusEl.innerHTML="Cô chuẩn bị nhé, nhìn vào chữ vàng…";
-    var n=3; countdownEl.textContent=n; countdownEl.classList.add("on");
+    countdown(+$("cdSelect").value, beginRecording);
+  });
+  function countdown(sec,then){
+    counting=true;
+    var n=sec; countdownEl.textContent=n; countdownEl.classList.add("on");
     var iv=setInterval(function(){
       n--;
-      if(n<=0){ clearInterval(iv); countdownEl.classList.remove("on"); counting=false; beginRecording(); }
+      if(n<=0){ clearInterval(iv); countdownEl.classList.remove("on"); counting=false; then(); }
       else countdownEl.textContent=n;
-    },800);
+    },1000);
+  }
+  var recPaused=false, pausedTotal=0, pausedAt=0;
+  $("pauseRecBtn").addEventListener("click",function(){
+    if(!recording||recPaused||!recorder) return;
+    try{ recorder.pause(); }catch(e){ return; }
+    recPaused=true; pausedAt=Date.now(); pauseReading(false);
+    recDot.classList.remove("on");
+    $("pauseRow").classList.add("hidden"); $("resumeRow").classList.remove("hidden");
+    statusEl.innerHTML="<b>Đang tạm dừng.</b> Nói sai thì bấm <b>Đọc lại câu này</b>, sẵn sàng thì bấm <b>QUAY TIẾP</b>. Phần vừa tạm dừng không bị ghi vào video.";
+  });
+  $("backSentBtn").addEventListener("click",function(){
+    if(!recPaused) return;
+    var loc=locate(currentElapsed()), acc=0, idx=loc.index;
+    if(loc.within<0.15 && idx>0) idx--;
+    for(var i=0;i<idx;i++) acc+=durations[i];
+    playOffset=acc; highlightAt(playOffset);
+    statusEl.innerHTML="Đã lùi về đầu câu. Cô bấm <b>QUAY TIẾP</b> rồi đọc lại câu được tô vàng nhé.";
+  });
+  $("resumeRecBtn").addEventListener("click",function(){
+    if(!recPaused||counting) return;
+    $("resumeRow").classList.add("hidden");
+    countdown(3,function(){
+      try{ recorder.resume(); }catch(e){}
+      pausedTotal+=Date.now()-pausedAt; recPaused=false;
+      recDot.classList.add("on"); $("pauseRow").classList.remove("hidden");
+      statusEl.innerHTML="<b>Đang quay tiếp.</b> Cô đọc theo chữ vàng nhé.";
+      startReading(false);
+    });
   });
   function beginRecording(){
     var picked=pickMime(); recMime=picked.mime; recExt=picked.ext;
@@ -852,24 +945,24 @@
     recorder.ondataavailable=function(e){ if(e.data&&e.data.size) chunks.push(e.data); };
     recorder.onstop=finishRecording;
     recorder.start(250);
-    recording=true; recStartedAt=Date.now(); input.readOnly=true;
+    recording=true; recStartedAt=Date.now(); pausedTotal=0; recPaused=false; input.readOnly=true;
     recDot.classList.add("on"); recTime.textContent="00:00";
-    stopBtn.classList.remove("hidden");
+    $("pauseRow").classList.remove("hidden");
     statusEl.innerHTML="<b>Đang quay.</b> Cô đọc theo chữ vàng, đọc xong bấm DỪNG QUAY.";
     startReading(true);
     recTimerId=setInterval(function(){
-      recTime.textContent=fmtTime((Date.now()-recStartedAt)/1000);
+      if(!recPaused) recTime.textContent=fmtTime((Date.now()-recStartedAt-pausedTotal)/1000);
     },250);
   }
   stopBtn.addEventListener("click",function(){
-    if(recorder&&recording) recorder.stop();
+    if(recorder&&recording){ if(recPaused){ try{recorder.resume();}catch(e){} } recorder.stop(); }
   });
   function finishRecording(){
     recording=false; clearInterval(recTimerId); input.readOnly=false;
     if(recCanvasStream){ recCanvasStream.getTracks().forEach(function(t){t.stop();}); recCanvasStream=null; }
     if(voiceCtx){ voiceCtx.close().catch(function(){}); voiceCtx=null; }
-    recDot.classList.remove("on"); stopBtn.classList.add("hidden");
-    recBtn.classList.remove("hidden");
+    recDot.classList.remove("on"); $("pauseRow").classList.add("hidden"); $("resumeRow").classList.add("hidden");
+    recPaused=false; recBtn.classList.remove("hidden"); $("recOpts").classList.remove("hidden");
     pauseReading(false);
     var type=recMime||(recorder&&recorder.mimeType)||"video/webm";
     var blob=new Blob(chunks,{type:type});
@@ -1114,10 +1207,12 @@
       "Viết kịch bản để cô tự đọc trước camera, chủ đề: \""+topic+"\". Độ dài khoảng "+words+" từ (đọc khoảng "+sec+" giây). "+
       "Yêu cầu: câu ngắn, dễ đọc, xưng 'cô' và gọi người xem là 'các bạn' hoặc 'bạn'; mở đầu bằng một câu gây chú ý; "+
       "phần giữa có ý chính rõ ràng, ví dụ đời thường; kết bằng một câu hỏi hoặc lời mời bình luận. "+
-      "Chỉ trả về đúng lời đọc, viết liền thành đoạn văn, không tiêu đề, không gạch đầu dòng, không biểu tượng cảm xúc, không ghi chú cảnh quay, không dấu ngoặc.";
+      "Đánh dấu 3 đến 5 từ khóa cần nhấn giọng bằng hai dấu sao như *từ khóa*; đặt dấu / ở 3 đến 6 chỗ nên ngắt nghỉ; chèn [mỉm cười] một hoặc hai lần ở chỗ hợp. "+
+      "Chỉ trả về đúng lời đọc, viết liền thành đoạn văn, không tiêu đề, không gạch đầu dòng, không biểu tượng cảm xúc, không ghi chú cảnh quay nào khác.";
   }
   function cleanOut(t){
-    return String(t||"").replace(/\*\*|__|#+\s?/g,"").replace(/^[\s\-•*]+/gm,"").replace(/\[[^\]]*\]|\([^)]*(cảnh|quay|nhạc)[^)]*\)/gi,"")
+    return String(t||"").replace(/\*\*([^*]+)\*\*/g,"*$1*").replace(/__|#+\s?/g,"").replace(/^[\s\-•]+/gm,"")
+      .replace(/\[[^\]]{26,}\]|\([^)]*(cảnh|quay|nhạc)[^)]*\)/gi,"")
       .replace(/^\s*(kịch bản|tiêu đề)[^:\n]*:\s*/gim,"").replace(/\n{2,}/g,"\n").trim();
   }
   var MODELS=["gemini-2.5-flash","gemini-flash-latest","gemini-2.0-flash","gemini-2.5-flash-lite"];
