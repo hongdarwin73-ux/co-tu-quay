@@ -398,6 +398,7 @@
       <div class="countdown" id="countdown">3</div>
     </div>
 
+    <button class="btn btn-soft hidden" id="flipBtn" type="button" style="margin-top:12px;width:min(100%,400px)">🔄 Đổi sang camera sau</button>
     <div class="framepick">
       <span class="lab">Khung hình</span>
       <div class="seg frame-seg" role="group" aria-label="Khung hình">
@@ -741,7 +742,7 @@
     }
     openBtn.disabled=true; openBtn.textContent="ĐANG MỞ CAMERA…";
     navigator.mediaDevices.getUserMedia({
-      video:{facingMode:"user", width:{ideal:1920}, height:{ideal:1440}, frameRate:{ideal:30}},
+      video:{facingMode:facing, width:{ideal:1920}, height:{ideal:1440}, frameRate:{ideal:30}},
       audio:{echoCancellation:true, noiseSuppression:true}
     }).then(function(s){
       stream=s; cam.srcObject=s;
@@ -753,6 +754,7 @@
       recBtn.classList.remove("hidden");
       statusEl.innerHTML="<b>Camera đã mở.</b> Cô chỉnh điện thoại ngang tầm mắt, nhìn chữ vàng ở trên rồi bấm BẮT ĐẦU QUAY.";
       applyHardwareZoom(); setupVad(); fitPreview(); if(needFace()) loadFace();
+      $("flipBtn").classList.remove("hidden");
       startDrawLoop();
       stage.scrollIntoView({behavior:"smooth",block:"center"});
     }).catch(function(err){
@@ -800,13 +802,13 @@
       if(scale<cover-1e-6){
         /* soft blurred copy behind, so the empty edges are not plain */
         var bs=Math.max(blurC.width/vw,blurC.height/vh);
-        bctx.drawImage(cam,(blurC.width-vw*bs)/2,(blurC.height-vh*bs)/2,vw*bs,vh*bs);
+        bctx.drawImage(SRC(),(blurC.width-vw*bs)/2,(blurC.height-vh*bs)/2,vw*bs,vh*bs);
         c.imageSmoothingEnabled=true; c.drawImage(blurC,0,0,W,H);
         c.fillStyle="rgba(4,40,31,.35)"; c.fillRect(0,0,W,H);
       }
       var dw=vw*scale, dh=vh*scale, dx=(W-dw)/2, dy=(H-dh)/2;
       if(beautyOn() && FILTER_OK){ c.filter="contrast(1.06) saturate(1.08)"; }
-      c.drawImage(cam,dx,dy,dw,dh);
+      c.drawImage(SRC(),dx,dy,dw,dh);
       c.filter="none";
       if(beautyOn()) applyBeauty(c,dx,dy,dw,dh,vw,vh);
     }
@@ -856,22 +858,46 @@
       .catch(function(){ $("faceMsg").textContent="Máy này chưa dò được khuôn mặt, app làm mịn nhẹ cả khung hình thay thế."; })
       .then(function(){ faceLoading=false; });
   }
+  /* detect on every new camera frame, then smooth the points: steady when still, quick when moving */
+  var detCost=0, lastVidT=-1, smLm=null, frameAt=0;
+  var frameC=document.createElement("canvas"), fctx=frameC.getContext("2d");
+  function SRC(){ return (landmarker && needFace() && performance.now()-frameAt<400) ? frameC : cam; }
   function detectFace(){
     if(!landmarker||!needFace()||cam.readyState<2) return;
-    var now=performance.now(); if(now-lastDet<70) return; lastDet=now;
-    try{ var r=landmarker.detectForVideo(cam,now); var f=r&&r.faceLandmarks&&r.faceLandmarks[0]; if(f){ faceLm=f; faceAt=now; } }catch(e){}
+    var now=performance.now();
+    if(cam.currentTime===lastVidT) return;            /* same camera frame: nothing new */
+    if(detCost>45 && now-lastDet<detCost*1.5) return;  /* slow phone: skip some frames */
+    lastVidT=cam.currentTime; lastDet=now;
+    try{
+      /* take a still copy of this camera frame, find the face on it and show exactly that copy,
+         so lips and cheeks always sit on the face even when the phone is slow */
+      if(frameC.width!==cam.videoWidth||frameC.height!==cam.videoHeight){ frameC.width=cam.videoWidth; frameC.height=cam.videoHeight; }
+      fctx.drawImage(cam,0,0);
+      var r=landmarker.detectForVideo(frameC,now), f=r&&r.faceLandmarks&&r.faceLandmarks[0];
+      frameAt=now;
+      detCost=detCost*0.8+(performance.now()-now)*0.2;
+      if(!f){ return; }
+      if(!smLm||now-faceAt>300){ smLm=f.map(function(q){ return {x:q.x,y:q.y}; }); }
+      else{
+        /* how far the face moved since last time (nose tip), relative to face width */
+        var fw=Math.abs(f[454].x-f[234].x)||0.2, mv=Math.hypot(f[1].x-smLm[1].x,f[1].y-smLm[1].y)/fw;
+        var a=Math.min(1,0.5+mv*40);   /* only calm tiny shaking; follow real moves at once */
+        for(var i=0;i<f.length;i++){ smLm[i].x+=(f[i].x-smLm[i].x)*a; smLm[i].y+=(f[i].y-smLm[i].y)*a; }
+      }
+      faceLm=smLm; faceAt=now;
+    }catch(e){}
   }
   function path(ctx2,idx,X,Y,grow){
     var cx=0,cy=0; if(grow){ idx.forEach(function(k){ cx+=faceLm[k].x; cy+=faceLm[k].y; }); cx/=idx.length; cy/=idx.length; }
     idx.forEach(function(k,n){ var q=faceLm[k], x=q.x, y=q.y; if(grow){ x=cx+(x-cx)*grow; y=cy+(y-cy)*grow; }
       if(n) ctx2.lineTo(X(x),Y(y)); else ctx2.moveTo(X(x),Y(y)); }); ctx2.closePath(); }
   function applyBeauty(c,dx,dy,dw,dh,vw,vh){
-    var face=faceLm && performance.now()-faceAt<700;
+    var face=faceLm && performance.now()-faceAt<250;
     /* 1. smooth skin only inside the face (eyes, brows, lips, hair stay sharp) */
     if(bs.smooth>0){
       var div=4+Math.round(bs.smooth/25), sw=Math.max(16,Math.round(vw/div)), sh=Math.max(16,Math.round(vh/div));
       if(softC.width!==sw||softC.height!==sh){ softC.width=sw; softC.height=sh; maskC.width=sw; maskC.height=sh; }
-      sctx.drawImage(cam,0,0,sw,sh);
+      sctx.drawImage(SRC(),0,0,sw,sh);
       c.imageSmoothingEnabled=true;
       if(face){
         var X=function(x){return x*sw;}, Y=function(y){return y*sh;};
@@ -1024,6 +1050,23 @@
       stage.classList.toggle("land",land);
     });
   });
+  /* front / back camera */
+  var facing="user";
+  $("flipBtn").addEventListener("click",function(){
+    if(!stream||recording||counting) return;
+    var want=facing==="user"?"environment":"user", btn=$("flipBtn"); btn.disabled=true;
+    navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:want}, width:{ideal:1920}, height:{ideal:1440}, frameRate:{ideal:30}}})
+      .catch(function(){ return navigator.mediaDevices.getUserMedia({video:{facingMode:want, width:{ideal:1920}, height:{ideal:1440}}}); })
+      .then(function(ns){
+        stream.getVideoTracks().forEach(function(t){ t.stop(); stream.removeTrack(t); });
+        ns.getVideoTracks().forEach(function(t){ stream.addTrack(t); });
+        cam.srcObject=null; cam.srcObject=stream; cam.play().catch(function(){});
+        facing=want; smLm=null; faceLm=null; frameAt=0; frameAt=0;
+        btn.textContent= facing==="user"? "🔄 Đổi sang camera sau" : "🔄 Đổi sang camera trước (selfie)";
+        applyHardwareZoom();
+      }).catch(function(){ statusEl.innerHTML="Máy này chưa mở được camera còn lại."; })
+      .then(function(){ btn.disabled=false; });
+  });
   function applyHardwareZoom(){
     try{
       var tr=stream&&stream.getVideoTracks()[0];
@@ -1050,7 +1093,7 @@
   function drawFrame(){
     detectFace();
     var W=canvas.width,H=canvas.height;
-    drawCam(pctx,prevCanvas.width,prevCanvas.height,true); /* preview: mirrored like a mirror */
+    drawCam(pctx,prevCanvas.width,prevCanvas.height,facing==="user"); /* front camera preview: like a mirror */
     drawCam(ctx,W,H,false); /* recorded video: not mirrored */
     /* soft shade at bottom for subtitles */
     var S=Math.min(W,H)/720;
