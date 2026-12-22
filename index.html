@@ -224,9 +224,38 @@
   }
   .countdown.on{display:grid}
   .subtitle .sw{display:inline-block;will-change:opacity,transform}
+  .subtitle.bold{bottom:30%;font-size:clamp(24px,8vw,34px);font-weight:900;text-transform:uppercase;line-height:1.15;
+    text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 6px rgba(0,0,0,.9);-webkit-text-stroke:1.2px rgba(0,0,0,.65)}
+  .subtitle.bold span{background:none;padding:0}
+  .subtitle.bold .sw.big{font-size:1.22em}
   .stage canvas.prev{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:none}
   .stage.live canvas.prev{display:block}
   .framepick{width:min(100%,400px);margin-top:14px}
+  /* shooting screen: prompter + frame + record button fit on one phone screen */
+  .stage{width:min(100%,400px,max(230px,calc((100svh - 405px)*0.5625)))}
+  .stage.land{width:min(100%,640px)}
+  .stage-wrap .controls{width:min(100%,400px);margin-top:12px}
+  .toolrow{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  .toolrow.hidden{display:none}
+  .tbtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:700;font-size:15px;color:#04382C;
+    background:#fff;border:1.5px solid var(--line);border-radius:99px;padding:8px 14px;cursor:pointer}
+  .tbtn.hidden{display:none}
+  .tbtn select{font:inherit;font-size:15px;border:0;background:transparent;padding:0}
+  .setbox{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:0;margin-top:16px}
+  .setbox>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:800;font-size:17px;display:flex;flex-direction:column;gap:2px}
+  .setbox>summary::-webkit-details-marker{display:none}
+  .setbox>summary small{font-weight:600;font-size:13.5px;color:var(--muted)}
+  .setbox[open]>summary{border-bottom:1.5px solid var(--line)}
+  .setbox .setin{padding:14px 16px 16px}
+  /* compact prompter so the frame and the record button stay on screen */
+  #scriptView{max-height:158px;padding:46px 18px 110px;font-size:25px}
+  .prompter .bar{padding:9px 16px}
+  .prompter .tools{padding:0 12px 6px;gap:8px}
+  .prompter .tools button{min-height:40px;font-size:14px;border-radius:99px}
+  .prompter .vfollow{flex-wrap:nowrap;margin:0;padding:4px 16px 12px;font-size:13.5px}
+  .prompter .vfollow input{width:18px;height:18px;flex:0 0 auto}
+  @media (max-width:520px){ .prompter .bar .eye{display:none} }
+  @media (max-height:700px){ #scriptView{max-height:120px;font-size:23px} }
   .framepick .lab{display:block;font-weight:800;margin:0 0 8px;font-size:16px}
   .controls{width:min(100%,400px);margin-top:16px;display:flex;flex-direction:column;gap:12px}
   .controls .pair{display:flex;gap:12px}
@@ -373,10 +402,10 @@
     <div class="bar"><span>Chữ để cô đọc</span><span class="eye">Nhìn chữ vàng, mắt gần ống kính</span></div>
     <div id="scriptView" aria-live="off"></div>
     <div class="tools">
-      <button type="button" id="readToggle">▶ Đọc thử chữ chạy</button>
-      <button type="button" id="readRestart">↺ Đọc lại từ đầu</button>
+      <button type="button" id="readToggle">▶ Đọc thử</button>
+      <button type="button" id="readRestart">↺ Từ đầu</button>
     </div>
-    <label class="vfollow"><input type="checkbox" id="followVoice" checked> Chữ chạy theo giọng cô (cô ngừng nói thì chữ dừng)<span class="vstate" id="vState"></span></label>
+    <label class="vfollow"><input type="checkbox" id="followVoice" checked> Chữ chạy theo giọng cô<span class="vstate" id="vState"></span></label>
   </section>
 
   <!-- stage -->
@@ -398,8 +427,31 @@
       <div class="countdown" id="countdown">3</div>
     </div>
 
-    <button class="btn btn-soft hidden" id="flipBtn" type="button" style="margin-top:12px;width:min(100%,400px)">🔄 Đổi sang camera sau</button>
-    <div class="framepick">
+    <div class="controls">
+      <button class="btn btn-rec hidden" id="recBtn" type="button">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#fff"/></svg>
+        BẮT ĐẦU QUAY
+      </button>
+      <div class="toolrow" id="recOpts">
+        <button class="tbtn hidden" id="flipBtn" type="button">🔄 Camera sau</button>
+        <label class="tbtn">⏱ Đếm ngược
+          <select id="cdSelect" aria-label="Đếm ngược trước khi quay"><option value="3" selected>3 giây</option><option value="5">5 giây</option></select>
+        </label>
+      </div>
+      <div class="pairbtn hidden" id="pauseRow">
+        <button class="btn btn-soft" id="pauseRecBtn" type="button">❚❚ TẠM DỪNG</button>
+        <button class="btn btn-stop" id="stopBtn" type="button">■ DỪNG QUAY</button>
+      </div>
+      <div class="pairbtn hidden" id="resumeRow">
+        <button class="btn btn-soft" id="backSentBtn" type="button">↶ Đọc lại câu này</button>
+        <button class="btn btn-rec" id="resumeRecBtn" type="button">● QUAY TIẾP</button>
+      </div>
+    </div>
+    <p class="status" id="status">Cô mở camera trước nhé. Khi quay, chữ vàng sẽ tự chạy — cô chỉ cần đọc theo.</p>
+
+    <details class="framepick setbox" id="setBox">
+      <summary>⚙ Cài đặt quay <small>khung hình · làm đẹp · giọng · logo</small></summary>
+      <div class="setin">
       <span class="lab">Khung hình</span>
       <div class="seg frame-seg" role="group" aria-label="Khung hình">
         <button type="button" data-frame="close">Cận mặt</button>
@@ -427,6 +479,12 @@
         </div>
       </details>
       <p class="amsg" id="faceMsg" style="font-size:14px;color:var(--muted);margin:6px 2px 0"></p>
+      <span class="lab" style="margin-top:14px">Kiểu chữ trên video</span>
+      <div class="seg cap-seg" role="group" aria-label="Kiểu chữ trên video">
+        <button type="button" data-cap="soft">Nhẹ nhàng</button>
+        <button type="button" data-cap="bold" class="on">Nổi bật + zoom</button>
+      </div>
+      <p style="font-size:13.5px;color:var(--muted);margin:6px 2px 0">Nổi bật: chữ to in hoa, từ khóa màu cam, hình tự phóng to thu nhỏ theo từng câu như video chuyên nghiệp.</p>
       <span class="lab" style="margin-top:14px">Giọng nói</span>
       <div class="seg voice-seg" role="group" aria-label="Giọng nói" id="voiceSegAnchor">
         <button type="button" data-voice="0">Tự nhiên</button>
@@ -445,26 +503,8 @@
           <input type="file" id="logoInput" accept="image/*">
         </div>
       </details>
-    </div>
-
-    <div class="controls">
-      <button class="btn btn-rec hidden" id="recBtn" type="button">
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#fff"/></svg>
-        BẮT ĐẦU QUAY
-      </button>
-      <div class="recopts" id="recOpts">Đếm ngược
-        <select id="cdSelect" aria-label="Đếm ngược trước khi quay"><option value="3" selected>3 giây</option><option value="5">5 giây</option></select>
       </div>
-      <div class="pairbtn hidden" id="pauseRow">
-        <button class="btn btn-soft" id="pauseRecBtn" type="button">❚❚ TẠM DỪNG</button>
-        <button class="btn btn-stop" id="stopBtn" type="button">■ DỪNG QUAY</button>
-      </div>
-      <div class="pairbtn hidden" id="resumeRow">
-        <button class="btn btn-soft" id="backSentBtn" type="button">↶ Đọc lại câu này</button>
-        <button class="btn btn-rec" id="resumeRecBtn" type="button">● QUAY TIẾP</button>
-      </div>
-    </div>
-    <p class="status" id="status">Cô mở camera trước nhé. Khi quay, chữ vàng sẽ tự chạy — cô chỉ cần đọc theo.</p>
+    </details>
   </div>
 
   <!-- result -->
@@ -637,15 +677,26 @@
     var idx=Math.min(chunksArr.length-1, Math.floor(within*chunksArr.length));
     return chunksArr[idx]||sentence;
   }
+  /* caption style: "soft" (words rise and fade) or "bold" (big punchy words + zoom cuts, like pro short videos) */
+  var capStyle=localStorage.getItem("ctq_cap")||"bold";
+  function capBold(){ return capStyle==="bold"; }
+  /* bold: which words are orange. Keywords if the chunk has any, otherwise the last 2 words of a longer chunk */
+  function hotWords(words){
+    var hot=words.map(isKw);
+    if(hot.indexOf(true)<0 && words.length>=3){ hot[words.length-1]=true; hot[words.length-2]=true; }
+    return hot;
+  }
   /* animation of one subtitle chunk: words appear one by one, then the chunk fades out */
   function chunkAnim(sentence, within){
-    var ws=sentence.split(/\s+/).filter(Boolean), size=6, n=Math.max(1,Math.ceil(ws.length/size));
+    var ws=sentence.split(/\s+/).filter(Boolean), size=capBold()?4:6, n=Math.max(1,Math.ceil(ws.length/size));
+    if(capBold() && ws.length-(n-1)*size===1 && n>1){ size=Math.ceil(ws.length/n); n=Math.ceil(ws.length/size); } /* avoid a lonely last word */
     var idx=Math.min(n-1, Math.floor(within*n)), p=Math.min(1,Math.max(0,within*n-idx));
     var words=ws.slice(idx*size, idx*size+size);
-    var REVEAL=0.55, FADE=0.22;
+    var REVEAL=capBold()?0.12:0.55, FADE=capBold()?0.06:0.22;
     var e=p>1-FADE? (p-(1-FADE))/FADE : 0;           /* 0..1 while leaving */
     var ease=function(x){ return 1-Math.pow(1-x,3); };
-    return {key:idx+"|"+words.join(" "), words:words,
+    var px=Math.min(1,p/0.1), pop= capBold()? 0.75+0.25*px+0.1*Math.sin(px*Math.PI) : 1;   /* pop in, small bounce */
+    return {key:idx+"|"+words.join(" "), words:words, pop:pop, hot:capBold()?hotWords(words):words.map(isKw),
       alpha:function(i){ var a=Math.min(1,Math.max(0,(p/REVEAL)*words.length-i)); return ease(a)*(1-e); },
       /* rise: each word comes up from below; then the whole line floats up and fades away */
       rise:function(i){ var a=Math.min(1,Math.max(0,(p/REVEAL)*words.length-i)); return (1-ease(a)) - ease(e)*1.1; }
@@ -664,9 +715,10 @@
       });
     }
     subtitleText.querySelectorAll(".sw").forEach(function(sp,i){
-      sp.style.color=isKw(an.words[i])?"#FFC440":"";
+      sp.style.color=an.hot[i]?(capBold()?"#FF8A1E":"#FFC440"):"";
+      sp.classList.toggle("big", capBold()&&an.hot[i]);
       sp.style.opacity=an.alpha(i).toFixed(3);
-      sp.style.transform="translateY("+(an.rise(i)*22).toFixed(1)+"px)";
+      sp.style.transform= capBold()? "scale("+an.pop.toFixed(3)+")" : "translateY("+(an.rise(i)*22).toFixed(1)+"px)";
     });
   }
   function highlightAt(t){
@@ -686,6 +738,7 @@
     }
     renderDomSubtitle(sentences[loc.index]||"", loc.within);
     subtitle.classList.toggle("on", !!stream && (playing||recording) && t<totalDur);
+    subtitle.classList.toggle("bold", capBold());
     return loc;
   }
   function tick(){
@@ -704,7 +757,7 @@
   }
   function pauseReading(finished){
     playing=false; cancelAnimationFrame(rafId); $("vState").textContent="";
-    $("readToggle").textContent= finished? "▶ Đọc lại chữ chạy" : "▶ Đọc thử chữ chạy";
+    $("readToggle").textContent= finished? "▶ Đọc lại" : "▶ Đọc thử";
     highlightAt(playOffset);
   }
   $("readToggle").addEventListener("click",function(){
@@ -713,10 +766,10 @@
   $("readRestart").addEventListener("click",function(){ startReading(true); });
 
   /* ---------- settings ---------- */
-  document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg):not(.voice-seg):not(.fmt-seg) button").forEach(function(b){
+  document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg):not(.voice-seg):not(.fmt-seg):not(.cap-seg) button").forEach(function(b){
     b.addEventListener("click",function(){
       if(recording||counting) return;
-      document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg):not(.voice-seg):not(.fmt-seg) button").forEach(function(x){x.classList.remove("on");});
+      document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg):not(.voice-seg):not(.fmt-seg):not(.cap-seg) button").forEach(function(x){x.classList.remove("on");});
       b.classList.add("on"); speed=b.dataset.speed;
       var ratio=totalDur? currentElapsed()/totalDur:0;
       computeDurations(); playOffset=ratio*totalDur; playStart=performance.now();
@@ -756,7 +809,7 @@
       applyHardwareZoom(); setupVad(); fitPreview(); if(needFace()) loadFace();
       $("flipBtn").classList.remove("hidden");
       startDrawLoop();
-      stage.scrollIntoView({behavior:"smooth",block:"center"});
+      document.querySelector(".prompter").scrollIntoView({behavior:"smooth",block:"start"});
     }).catch(function(err){
       openBtn.disabled=false;
       openBtn.innerHTML="MỞ CAMERA — CÓ CHỮ ĐỂ ĐỌC";
@@ -775,6 +828,14 @@
   $("retryBtn").addEventListener("click",openCamera);
 
   /* ---------- canvas compositing (recorded video, not mirrored) ---------- */
+  /* bold style: the picture zooms in a little on every other sentence, like a jump cut */
+  var punchNow=1;
+  function punchK(){
+    var want=1;
+    if(capBold() && (recording||playing) && totalDur){ var t=currentElapsed(); if(t<totalDur){ var i=locate(t).index; want= i%2===1? 1.12 : (i%4===2? 1.06 : 1); } }
+    punchNow+= (want-punchNow)*0.35;
+    return punchNow;
+  }
   function wrapText(text,maxWidth,font){
     ctx.font=font;
     var ws=text.split(/\s+/), lines=[], line="";
@@ -797,7 +858,7 @@
     if(cam.readyState>=2 && cam.videoWidth){
       var vw=cam.videoWidth, vh=cam.videoHeight;
       var cover=Math.max(W/vw,H/vh), contain=Math.min(W/vw,H/vh);
-      var scale=Math.max(contain, cover*FRAME_K[frameMode]);
+      var scale=Math.max(contain, cover*FRAME_K[frameMode])*punchK();
       if(mirror){ c.translate(W,0); c.scale(-1,1); }
       if(scale<cover-1e-6){
         /* soft blurred copy behind, so the empty edges are not plain */
@@ -1050,6 +1111,14 @@
       stage.classList.toggle("land",land);
     });
   });
+  /* caption style buttons */
+  document.querySelectorAll(".cap-seg button").forEach(function(b){
+    b.classList.toggle("on", b.dataset.cap===capStyle);
+    b.addEventListener("click",function(){
+      capStyle=b.dataset.cap; localStorage.setItem("ctq_cap",capStyle); subKey="";
+      document.querySelectorAll(".cap-seg button").forEach(function(x){ x.classList.toggle("on",x===b); });
+    });
+  });
   /* front / back camera */
   var facing="user";
   $("flipBtn").addEventListener("click",function(){
@@ -1062,7 +1131,7 @@
         ns.getVideoTracks().forEach(function(t){ stream.addTrack(t); });
         cam.srcObject=null; cam.srcObject=stream; cam.play().catch(function(){});
         facing=want; smLm=null; faceLm=null; frameAt=0; frameAt=0;
-        btn.textContent= facing==="user"? "🔄 Đổi sang camera sau" : "🔄 Đổi sang camera trước (selfie)";
+        btn.textContent= facing==="user"? "🔄 Camera sau" : "🔄 Camera trước";
         applyHardwareZoom();
       }).catch(function(){ statusEl.innerHTML="Máy này chưa mở được camera còn lại."; })
       .then(function(){ btn.disabled=false; });
@@ -1127,6 +1196,8 @@
     if((recording||playing) && tNow<totalDur){
       var loc=locate(tNow);
       var an=chunkAnim(sentences[loc.index]||"",loc.within);
+      if(capBold()){ drawBoldCaption(an,W,H,S); }
+      else{
       var font="800 "+(44*S)+"px 'Be Vietnam Pro', sans-serif";
       var lines=wrapText(an.words.join(" "),W-90*S,font);
       ctx.font=font; ctx.textAlign="left"; ctx.textBaseline="alphabetic"; ctx.lineJoin="round";
@@ -1145,7 +1216,34 @@
         });
         y+=lh;
       });
+      }
     }
+  }
+  /* bold caption: white words on top, orange hot words bigger below, thick outline, pop-in */
+  function drawBoldCaption(an,W,H,S){
+    var words=an.words.map(function(w){ return w.replace(/[.,;:…]+$/,"").toLocaleUpperCase("vi"); }), hot=an.hot;
+    var base=(W>H?54:62)*S, big=base*1.22, maxW=W-80*S;
+    /* split into lines: plain words first, hot words on their own line when there are both */
+    var groups=[], cur=null;
+    words.forEach(function(w,i){ var h=!!hot[i]; if(!cur||cur.h!==h){ cur={h:h,ws:[]}; groups.push(cur); } cur.ws.push(w); });
+    var lines=[];
+    groups.forEach(function(g){
+      var f="900 "+(g.h?big:base)+"px 'Be Vietnam Pro', sans-serif";
+      wrapText(g.ws.join(" "),maxW,f).forEach(function(t){ lines.push({t:t,h:g.h,size:g.h?big:base,font:f}); });
+    });
+    var total=lines.reduce(function(a,l){ return a+l.size*1.12; },0);
+    var cy=H*(W>H?0.74:0.66), y=cy-total/2, a=an.alpha(0), k=an.pop;
+    ctx.save();
+    ctx.translate(W/2,cy); ctx.scale(k,k); ctx.translate(-W/2,-cy);
+    ctx.textAlign="center"; ctx.textBaseline="top"; ctx.lineJoin="round"; ctx.globalAlpha=a;
+    lines.forEach(function(l){
+      ctx.font=l.font;
+      ctx.lineWidth=l.size*0.2; ctx.strokeStyle="rgba(20,12,6,0.85)"; ctx.strokeText(l.t,W/2,y+3*S);
+      ctx.strokeText(l.t,W/2,y);
+      ctx.fillStyle=l.h?"#FF8A1E":"#FFFFFF"; ctx.fillText(l.t,W/2,y);
+      y+=l.size*1.12;
+    });
+    ctx.restore();
   }
   function startDrawLoop(){
     cancelAnimationFrame(drawId);
@@ -1274,7 +1372,7 @@
   }
   $("retakeBtn").addEventListener("click",function(){
     resultCard.classList.remove("on"); pauseReading(false); playOffset=0; highlightAt(0);
-    stage.scrollIntoView({behavior:"smooth",block:"center"});
+    document.querySelector(".prompter").scrollIntoView({behavior:"smooth",block:"start"});
     statusEl.innerHTML="Cô sẵn sàng thì bấm <b>BẮT ĐẦU QUAY</b> để quay bản mới nhé.";
   });
 
@@ -1288,7 +1386,7 @@
     chunks=[]; downloadBtn.href="#";
     resultCard.classList.remove("on");
     statusEl.innerHTML="<b>Đã xóa video.</b> Cô bấm BẮT ĐẦU QUAY khi muốn quay bản mới.";
-    stage.scrollIntoView({behavior:"smooth",block:"center"});
+    document.querySelector(".prompter").scrollIntoView({behavior:"smooth",block:"start"});
   });
 
   /* ---------- simple editor: trim start/end + background music ---------- */
