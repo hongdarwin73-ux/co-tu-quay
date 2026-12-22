@@ -168,6 +168,15 @@
   }
   .stage .empty p{margin:0;font-size:17px;line-height:1.55;font-weight:600}
   .stage .empty small{color:#B9DCCB;font-size:14px;line-height:1.5}
+  .stage.land{aspect-ratio:16/9;width:min(100%,640px)}
+  .stage .logo{position:absolute;top:12px;right:12px;width:15%;aspect-ratio:1;border-radius:50%;object-fit:cover;z-index:3;border:2px solid var(--gold);background:#fff;display:none}
+  .stage .logo.on{display:block}
+  .brandset{display:grid;gap:10px;margin-top:14px}
+  .brandset input[type=text]{font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px}
+  .brandset .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .brandset img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);display:none}
+  .brandset img.on{display:block}
+  #logoInput{display:none}
   .brandchip{
     position:absolute;top:14px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:3;
     background:rgba(4,56,44,.72);color:var(--gold);border:1.5px solid rgba(246,215,123,.8);
@@ -349,7 +358,8 @@
         <p>Hình của cô sẽ hiện ở khung dọc này</p>
         <small>Bấm nút xanh “MỞ CAMERA” ở trên,<br>rồi chọn <b>Cho phép</b> khi điện thoại hỏi.</small>
       </div>
-      <div class="brandchip">Thân Tâm Trí Thanh Hồng</div>
+      <div class="brandchip" id="brandChip">Thân Tâm Trí Thanh Hồng</div>
+      <img class="logo" id="logoPrev" alt="">
       <div class="recdot" id="recDot"><i></i><span id="recTime">00:00</span></div>
       <div class="subtitle" id="subtitle"><span id="subtitleText"></span></div>
       <div class="countdown" id="countdown">3</div>
@@ -362,6 +372,11 @@
         <button type="button" data-frame="half" class="on">Nửa người</button>
         <button type="button" data-frame="wide">Rộng nhất</button>
       </div>
+      <span class="lab" style="margin-top:14px">Khung video</span>
+      <div class="seg fmt-seg" role="group" aria-label="Khung video">
+        <button type="button" data-fmt="v" class="on">Dọc 9:16 (TikTok, Reels)</button>
+        <button type="button" data-fmt="h">Ngang 16:9 (YouTube)</button>
+      </div>
       <span class="lab" style="margin-top:14px">Làm đẹp</span>
       <div class="seg beauty-seg" role="group" aria-label="Làm đẹp">
         <button type="button" data-beauty="0">Tắt</button>
@@ -369,11 +384,23 @@
         <button type="button" data-beauty="2">Đẹp</button>
       </div>
       <span class="lab" style="margin-top:14px">Giọng nói</span>
-      <div class="seg voice-seg" role="group" aria-label="Giọng nói">
+      <div class="seg voice-seg" role="group" aria-label="Giọng nói" id="voiceSegAnchor">
         <button type="button" data-voice="0">Tự nhiên</button>
         <button type="button" data-voice="1" class="on">Ấm áp</button>
         <button type="button" data-voice="2">Ngọt ngào</button>
       </div>
+      <details class="brandset-wrap" style="margin-top:14px">
+        <summary class="lab" style="cursor:pointer">Thương hiệu và logo của cô</summary>
+        <div class="brandset">
+          <input type="text" id="brandInput" maxlength="40" aria-label="Tên thương hiệu" placeholder="Tên thương hiệu hiện trên video">
+          <div class="row">
+            <img id="logoThumb" alt="Logo">
+            <label class="btn btn-soft" for="logoInput" style="flex:1;padding:12px 10px;font-size:15.5px;cursor:pointer;margin:0">🖼 Chọn logo</label>
+            <button class="btn btn-soft" id="logoClear" type="button" style="flex:0 0 auto;padding:12px 14px;font-size:15.5px" hidden>Bỏ logo</button>
+          </div>
+          <input type="file" id="logoInput" accept="image/*">
+        </div>
+      </details>
     </div>
 
     <div class="controls">
@@ -620,10 +647,10 @@
   $("readRestart").addEventListener("click",function(){ startReading(true); });
 
   /* ---------- settings ---------- */
-  document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg):not(.voice-seg) button").forEach(function(b){
+  document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg):not(.voice-seg):not(.fmt-seg) button").forEach(function(b){
     b.addEventListener("click",function(){
       if(recording||counting) return;
-      document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg):not(.voice-seg) button").forEach(function(x){x.classList.remove("on");});
+      document.querySelectorAll(".seg:not(.frame-seg):not(.beauty-seg):not(.voice-seg):not(.fmt-seg) button").forEach(function(x){x.classList.remove("on");});
       b.classList.add("on"); speed=b.dataset.speed;
       var ratio=totalDur? currentElapsed()/totalDur:0;
       computeDurations(); playOffset=ratio*totalDur; playStart=performance.now();
@@ -798,6 +825,51 @@
     if(rms>Math.max(vadNoise*2.8,0.006)) vadLastVoice=now;
     return now-vadLastVoice<450;
   }
+  /* brand name + logo, remembered on this device */
+  var brandName="Thân Tâm Trí Thanh Hồng", logoImg=null;
+  try{ var bn=localStorage.getItem("ctq_brand"); if(bn!==null) brandName=bn; }catch(e){}
+  function showBrand(){
+    $("brandInput").value=brandName;
+    $("brandChip").textContent=brandName; $("brandChip").style.display=brandName?"":"none";
+    var sig=document.querySelector("footer .sig"); if(sig) sig.textContent=brandName||"Cô Tự Quay";
+    var mk=document.querySelector(".brand .mark"); if(mk) mk.lastChild.textContent=brandName||"Cô Tự Quay";
+  }
+  function setLogo(url){
+    if(!url){ logoImg=null; $("logoPrev").classList.remove("on"); $("logoThumb").classList.remove("on"); $("logoClear").hidden=true; return; }
+    var im=new Image(); im.onload=function(){ logoImg=im; }; im.src=url;
+    $("logoPrev").src=url; $("logoThumb").src=url;
+    $("logoPrev").classList.add("on"); $("logoThumb").classList.add("on"); $("logoClear").hidden=false;
+  }
+  showBrand();
+  try{ setLogo(localStorage.getItem("ctq_logo")); }catch(e){}
+  $("brandInput").addEventListener("input",function(){
+    brandName=$("brandInput").value.trim(); try{ localStorage.setItem("ctq_brand",brandName); }catch(e){} showBrand();
+  });
+  $("logoInput").addEventListener("change",function(e){
+    var f=e.target.files&&e.target.files[0]; if(!f) return; e.target.value="";
+    var im=new Image(), u=URL.createObjectURL(f);
+    im.onload=function(){
+      var c=document.createElement("canvas"), m=320, r=Math.min(1,m/Math.max(im.width,im.height));
+      c.width=Math.round(im.width*r); c.height=Math.round(im.height*r);
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u);
+      var d=c.toDataURL("image/png"); try{ localStorage.setItem("ctq_logo",d); }catch(err){}
+      setLogo(d);
+    };
+    im.src=u;
+  });
+  $("logoClear").addEventListener("click",function(){ try{ localStorage.removeItem("ctq_logo"); }catch(e){} setLogo(null); });
+  /* video format: vertical 9:16 or horizontal 16:9 */
+  document.querySelectorAll(".fmt-seg button").forEach(function(b){
+    b.addEventListener("click",function(){
+      if(recording||counting) return;
+      document.querySelectorAll(".fmt-seg button").forEach(function(x){x.classList.remove("on");});
+      b.classList.add("on");
+      var land=b.dataset.fmt==="h";
+      canvas.width=land?1920:1080; canvas.height=land?1080:1920;
+      prevCanvas.width=land?640:360; prevCanvas.height=land?360:640;
+      stage.classList.toggle("land",land);
+    });
+  });
   function applyHardwareZoom(){
     try{
       var tr=stream&&stream.getVideoTracks()[0];
@@ -819,12 +891,22 @@
     drawCam(pctx,prevCanvas.width,prevCanvas.height,true); /* preview: mirrored like a mirror */
     drawCam(ctx,W,H,false); /* recorded video: not mirrored */
     /* soft shade at bottom for subtitles */
-    var S=W/720;
+    var S=Math.min(W,H)/720;
     var g=ctx.createLinearGradient(0,H-430*S,0,H);
     g.addColorStop(0,"rgba(4,40,31,0)"); g.addColorStop(1,"rgba(4,40,31,0.62)");
     ctx.fillStyle=g; ctx.fillRect(0,H-430*S,W,430*S);
     /* brand */
-    var brand="Thân Tâm Trí Thanh Hồng";
+    if(logoImg){
+      var ls=Math.round(Math.min(W,H)*0.15), lx=W-ls-24*S, ly=22*S;
+      ctx.save(); ctx.beginPath(); ctx.arc(lx+ls/2,ly+ls/2,ls/2,0,Math.PI*2); ctx.closePath();
+      ctx.fillStyle="#fff"; ctx.fill(); ctx.clip();
+      var ir=Math.max(ls/logoImg.width,ls/logoImg.height);
+      ctx.drawImage(logoImg,lx+(ls-logoImg.width*ir)/2,ly+(ls-logoImg.height*ir)/2,logoImg.width*ir,logoImg.height*ir);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(lx+ls/2,ly+ls/2,ls/2,0,Math.PI*2); ctx.strokeStyle="#F6D77B"; ctx.lineWidth=3*S; ctx.stroke();
+    }
+    var brand=brandName;
+    if(brand){
     ctx.font="italic 700 "+(34*S)+"px 'Playfair Display', serif";
     var bw=ctx.measureText(brand).width+56*S;
     ctx.fillStyle="rgba(4,56,44,0.72)";
@@ -834,6 +916,7 @@
     ctx.strokeStyle="rgba(246,215,123,0.9)"; ctx.lineWidth=2.5*S; ctx.stroke();
     ctx.fillStyle="#F6D77B"; ctx.textAlign="center"; ctx.textBaseline="middle";
     ctx.fillText(brand,W/2,61*S);
+    }
     /* subtitle */
     var tNow=currentElapsed();
     if((recording||playing) && tNow<totalDur){
